@@ -1,0 +1,98 @@
+{
+  "realm": "elearn",
+  "enabled": true,
+  "sslRequired": "none",
+  "displayName": "eLearn",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "verifyEmail": false,
+  "rememberMe": true,
+  "passwordPolicy": "length(6)",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "permanentLockout": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "ar"],
+  "defaultLocale": "fr",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 2592000,
+  "ssoSessionMaxLifespan": 7776000,
+  "offlineSessionIdleTimeout": 7776000,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@elearn.local",
+    "fromDisplayName": "eLearn"
+  },
+  "roles": {
+    "realm": [
+      { "name": "TEACHER" },
+      { "name": "STUDENT" },
+      { "name": "PARENT" },
+      { "name": "PLATFORM_ADMIN" }
+    ]
+  },
+  "requiredActions": [
+    {
+      "alias": "VERIFY_PROFILE",
+      "name": "Verify Profile",
+      "providerId": "VERIFY_PROFILE",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 90,
+      "config": {}
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "elearn-frontend",
+      "name": "eLearn PWA",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    },
+    {
+      "clientId": "elearn-backend",
+      "name": "eLearn backend",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-backend-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-elearn-backend",
+      "enabled": true,
+      "serviceAccountClientId": "elearn-backend",
+      "clientRoles": {
+        "realm-management": ["manage-users", "view-users", "query-users", "view-realm"]
+      }
+    },
+    {
+      "username": "admin",
+      "email": "admin@elearn.local",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Plateforme",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "Admin123!", "temporary": false }],
+      "realmRoles": ["PLATFORM_ADMIN"]
+    }
+  ]
+}

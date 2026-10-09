@@ -1,0 +1,24 @@
+# LiveKit de développement (ne pas utiliser en production).
+port: 7880
+bind_addresses:
+  - "0.0.0.0"
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  # le navigateur tourne sur la machine hôte : candidats ICE en 127.0.0.1
+  node_ip: 127.0.0.1
+keys:
+  devkey: elearn-dev-livekit-secret-0123456789abcdef
+webhook:
+  api_key: devkey
+  urls:
+    - http://host.docker.internal:8080/api/live/webhooks/livekit
+room:
+  # salles créées uniquement par le backend (CreateRoom à la délivrance d'un jeton) : un jeton encore valide ne
+  # rouvre pas une salle fermée après la fin ou l'annulation. À reporter en production.
+  auto_create: false
+  empty_timeout: 300
+  departure_timeout: 300
+logging:
+  level: info

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Funnel+Sans:wght@400;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap"><script src="elearn-ui.js"></script><style>body{margin:0}button,input,select{font:inherit;color:inherit}a{color:#19779E}a:hover{color:#104059}</style></helmet>
+<div key="{{ lang }}" dir="{{ dir }}" lang="{{ lang }}" style="position:relative;height:100%;min-height:600px;display:flex;color:#202024;font-family:'Funnel Sans','Readex Pro',system-ui,sans-serif;font-size:16px;line-height:1.45;overflow:hidden;background:{{ pageBg }}">
+
+<sc-if value="{{ sideNav }}" hint-placeholder-val="{{ false }}">
+  <nav style="width:248px;flex:none;display:flex;flex-direction:column;gap:4px;padding:20px 14px;background:#FBFAF7;border-inline-end:1px solid #DDD9D2">
+    <div dir="ltr" style="display:flex;align-items:center;gap:7px;font:700 22px/1 'Space Grotesk',sans-serif;padding:4px 10px 24px"><span style="width:12px;height:12px;border-radius:50%;background:#DA6A6C"></span>eLearn</div>
+    <sc-for list="{{ deskNav }}" as="n" hint-placeholder-count="4"><button onClick="{{ n.go }}" style="display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:12px;cursor:pointer;font-weight:600;text-align:start;background:{{ n.bg }};color:{{ n.fg }}"><e-ic n="{{ n.icon }}" s="20"></e-ic>{{ n.label }}</button></sc-for>
+  </nav>
+</sc-if>
+
+<div style="flex:1;min-width:0;position:relative;display:flex;flex-direction:column">
+<div style="flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;display:flex;flex-direction:column">
+
+<sc-if value="{{ s.bar }}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:60px">
+    <button onClick="{{ go.back }}" aria-label="{{ t.back }}" style="width:44px;height:44px;border-radius:999px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer"><e-ic n="back" s="22"></e-ic></button>
+    <div style="flex:1;font:700 17px/1.2 'Space Grotesk','Readex Pro',sans-serif">{{ barTitle }}</div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ s.agenda }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:14px;padding:12px 16px 20px;max-width:1080px;width:100%;box-sizing:border-box;padding-inline:{{ padX }}">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div><div style="color:#68676C;font-size:15px">{{ agendaSub }}</div><h1 style="margin:0;font:700 26px/1.15 'Space Grotesk','Readex Pro',sans-serif">{{ t.agenda }}</h1></div>
+    <sc-if value="{{ isProf }}" hint-placeholder-val="{{ true }}"><button onClick="{{ go.plan }}" style="min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#202024;color:#fff;font:700 15px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px"><e-ic n="plus" s="17"></e-ic>{{ t.planShort }}</button></sc-if>
+  </div>
+
+  <sc-if value="{{ isParent }}" hint-placeholder-val="{{ false }}">
+    <div role="tablist" style="display:flex;gap:8px"><sc-for list="{{ kidTabs }}" as="k" hint-placeholder-count="2"><button onClick="{{ k.pick }}" style="display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 6px;border:0;border-radius:999px;cursor:pointer;font-weight:700;background:{{ k.bg }};box-shadow:{{ k.sh }}"><span style="width:32px;height:32px;border-radius:50%;background:{{ k.av }};display:grid;place-items:center;font-size:17px">{{ k.emoji }}</span>{{ k.name }}</button></sc-for></div>
+  </sc-if>
+
+  <div dir="ltr" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">
+    <sc-for list="{{ week }}" as="d" hint-placeholder-count="7"><button onClick="{{ d.pick }}" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px;padding:6px 0;border:0;border-radius:14px;cursor:pointer;background:{{ d.bg }};color:{{ d.fg }}"><span style="font-size:12px;font-weight:600;font-family:'Funnel Sans','Readex Pro',sans-serif">{{ d.name }}</span><span style="font:700 18px 'Space Grotesk',sans-serif">{{ d.num }}</span><span style="width:5px;height:5px;border-radius:50%;background:{{ d.dot }}"></span></button></sc-for>
+  </div>
+
+  <sc-if value="{{ kidMode }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:24px;background:#FFE2E2;box-shadow:0 4px 0 #F2BDBE">
+      <span style="align-self:flex-start;display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#A8383B;color:#fff;font-weight:700;font-size:14px"><span style="width:8px;height:8px;border-radius:50%;background:#fff"></span>{{ t.liveNow }}</span>
+      <div style="display:flex;align-items:center;gap:12px"><span style="font-size:56px;line-height:1">🔢</span><span style="display:flex;flex-direction:column"><span style="font:700 26px/1.1 'Space Grotesk','Readex Pro',sans-serif;color:#6D191C">{{ t.kidMaths }}</span><span style="font-size:17px;color:#6D191C">{{ t.kidProf }}</span></span></div>
+      <button onClick="{{ go.prejoin }}" style="min-height:68px;border:0;border-radius:22px;background:#088488;color:#fff;font:700 21px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 0 #08585A">🎥 {{ t.kidJoin }}</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;padding:16px;border-radius:22px;background:#C0ECC9;box-shadow:0 4px 0 #98D4A6"><span style="font-size:38px">📖</span><span style="flex:1;display:flex;flex-direction:column;color:#254A38"><span style="font:700 20px 'Space Grotesk','Readex Pro',sans-serif">{{ t.kidArabe }}</span><span>{{ t.kidArabeWhen }}</span></span></div>
+  </sc-if>
+
+  <sc-if value="{{ listMode }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <sc-for list="{{ sessions }}" as="x" hint-placeholder-count="3">
+        <div style="display:flex;gap:12px;align-items:stretch">
+          <div style="width:52px;flex:none;display:flex;flex-direction:column;align-items:flex-end;padding-top:14px;text-align:end"><bdi dir="ltr" style="font:700 15px 'Space Grotesk',sans-serif">{{ x.start }}</bdi><bdi dir="ltr" style="font-size:13px;color:#68676C">{{ x.end }}</bdi></div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:#fff;box-shadow:{{ x.sh }}">
+            <div style="display:flex;align-items:center;gap:10px"><span style="width:6px;align-self:stretch;border-radius:6px;background:{{ x.color }}"></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:700">{{ x.name }}</span><span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#68676C"><e-ic n="{{ x.modeIcon }}" s="13"></e-ic>{{ x.mode }}</span></span>
+              <sc-if value="{{ x.live }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:#FDE8E8;color:#A8383B;font-size:12px;font-weight:700"><span style="width:7px;height:7px;border-radius:50%;background:#A8383B"></span>{{ x.liveLbl }}</span></sc-if>
+              <sc-if value="{{ x.status }}" hint-placeholder-val="{{ false }}"><span style="padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:{{ x.stBg }};color:{{ x.stFg }}">{{ x.status }}</span></sc-if>
+            </div>
+            <sc-if value="{{ x.cta }}" hint-placeholder-val="{{ false }}"><button onClick="{{ x.go }}" style="min-height:48px;border:0;border-radius:999px;font:700 16px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;background:{{ x.ctaBg }};color:#fff"><e-ic n="video" s="18"></e-ic>{{ x.cta }}</button></sc-if>
+            <sc-if value="{{ x.soon }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:6px;font-size:14px;color:#4E4D52"><e-ic n="clock" s="15"></e-ic>{{ x.soon }}</span></sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isParent }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font:700 17px 'Space Grotesk','Readex Pro',sans-serif">{{ t.presenceMonth }}</span><bdi dir="ltr" style="font:700 17px 'Space Grotesk',sans-serif;color:#1F5A3A">8/9</bdi></div>
+      <div dir="ltr" style="display:flex;gap:4px"><sc-for list="{{ dots }}" as="p" hint-placeholder-count="9"><span style="flex:1;height:10px;border-radius:4px;background:{{ p }}"></span></sc-for></div>
+      <sc-for list="{{ history }}" as="h" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #F1ECE2;font-size:15px"><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:600">{{ h.name }}</span><span style="font-size:13px;color:#68676C">{{ h.when }}</span></span><span style="padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:{{ h.bg }};color:{{ h.fg }}">{{ h.label }}</span></div></sc-for>
+      <button style="min-height:44px;border:0;border-radius:999px;background:#F4F2EE;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><e-ic n="message-square" s="16"></e-ic>{{ t.excuse }}</button>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.agendaDesk }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:16px;padding:24px 32px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div style="color:#68676C;font-size:15px">{{ t.weekOf }}</div><h1 style="margin:0;font:700 26px/1.15 'Space Grotesk','Readex Pro',sans-serif">{{ t.agenda }}</h1></div><div style="display:flex;gap:8px"><button aria-label="prev" style="width:44px;height:44px;border:0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px #CFCAC1;cursor:pointer;display:grid;place-items:center"><e-ic n="chevb" s="18"></e-ic></button><button aria-label="next" style="width:44px;height:44px;border:0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px #CFCAC1;cursor:pointer;display:grid;place-items:center"><e-ic n="chev" s="18"></e-ic></button><button onClick="{{ go.plan }}" style="min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#202024;color:#fff;font:700 15px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px"><e-ic n="plus" s="17"></e-ic>{{ t.plan }}</button></div></div>
+  <div style="display:grid;grid-template-columns:56px repeat(6,minmax(0,1fr));border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6;overflow:hidden">
+    <span></span>
+    <sc-for list="{{ deskDays }}" as="d" hint-placeholder-count="6"><div style="padding:10px;border-inline-start:1px solid #F1ECE2;display:flex;align-items:baseline;gap:6px;background:{{ d.bg }}"><span style="font-size:13px;font-weight:600;color:#68676C">{{ d.name }}</span><bdi dir="ltr" style="font:700 17px 'Space Grotesk',sans-serif;color:{{ d.fg }}">{{ d.num }}</bdi></div></sc-for>
+    <div style="display:flex;flex-direction:column;border-top:1px solid #F1ECE2"><sc-for list="{{ hours }}" as="h" hint-placeholder-count="6"><bdi dir="ltr" style="height:64px;padding:4px 8px;font-size:12px;color:#68676C;text-align:end;box-sizing:border-box">{{ h }}</bdi></sc-for></div>
+    <sc-for list="{{ deskCols }}" as="c" hint-placeholder-count="6"><div style="position:relative;height:384px;border-top:1px solid #F1ECE2;border-inline-start:1px solid #F1ECE2;background:repeating-linear-gradient(180deg,transparent 0 63px,#F4F2EE 63px 64px)">
+      <sc-for list="{{ c.items }}" as="i" hint-placeholder-count="1"><button onClick="{{ i.go }}" style="position:absolute;inset-inline:4px;top:{{ i.top }};height:{{ i.h }};display:flex;flex-direction:column;gap:2px;padding:6px 8px;border:0;border-radius:10px;text-align:start;cursor:pointer;overflow:hidden;background:{{ i.bg }};color:{{ i.fg }};box-shadow:{{ i.sh }}"><span style="font-weight:700;font-size:13px;line-height:1.25">{{ i.name }}</span><bdi dir="ltr" style="font-size:12px;opacity:.85">{{ i.time }}</bdi><sc-if value="{{ i.live }}" hint-placeholder-val="{{ false }}"><span style="margin-top:auto;font-size:12px;font-weight:700">● {{ t.live }}</span></sc-if></button></sc-for>
+    </div></sc-for>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.plan }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;padding:4px 20px 20px;max-width:560px;width:100%;box-sizing:border-box">
+  <div style="display:flex;flex-direction:column;gap:8px"><span style="font-weight:600;font-size:15px">{{ t.group }}</span><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ planGroups }}" as="g" hint-placeholder-count="2"><button onClick="{{ g.pick }}" style="min-height:44px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-weight:600;font-size:15px;background:{{ g.bg }};color:{{ g.fg }};box-shadow:{{ g.sh }}">{{ g.label }}</button></sc-for></div></div>
+  <div style="display:flex;flex-direction:column;gap:8px"><span style="font-weight:600;font-size:15px">{{ t.date }}</span><div dir="ltr" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px"><sc-for list="{{ week }}" as="d" hint-placeholder-count="7"><button onClick="{{ d.pick }}" style="display:flex;flex-direction:column;align-items:center;min-height:56px;padding:6px 0;border:0;border-radius:12px;cursor:pointer;background:{{ d.bg }};color:{{ d.fg }}"><span style="font-size:12px;font-weight:600;font-family:'Funnel Sans','Readex Pro',sans-serif">{{ d.name }}</span><span style="font:700 17px 'Space Grotesk',sans-serif">{{ d.num }}</span></button></sc-for></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:600;font-size:15px">{{ t.from }}</span><span style="display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px #19779E"><e-ic n="clock" s="16"></e-ic><bdi dir="ltr" style="font-weight:700">18:00</bdi></span></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:600;font-size:15px">{{ t.to }}</span><span style="display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #CFCAC1"><e-ic n="clock" s="16"></e-ic><bdi dir="ltr" style="font-weight:700">19:30</bdi></span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px"><span style="font-weight:600;font-size:15px">{{ t.repeat }}</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:#E9E5DE"><button onClick="{{ repOnce }}" style="min-height:44px;border:0;border-radius:999px;cursor:pointer;font-weight:600;background:{{ repOnceBg }}">{{ t.once }}</button><button onClick="{{ repWeek }}" style="min-height:44px;border:0;border-radius:999px;cursor:pointer;font-weight:600;background:{{ repWeekBg }}">{{ t.weekly }}</button></div><sc-if value="{{ weekly }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;color:#68676C">{{ t.weeklyHint }}</span></sc-if></div>
+  <div style="display:flex;flex-direction:column;gap:8px"><span style="font-weight:600;font-size:15px">{{ t.where }}</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button onClick="{{ modeOnline }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border:0;border-radius:14px;background:#fff;cursor:pointer;text-align:start;box-shadow:{{ onlineSh }}"><e-ic n="video" s="20"></e-ic><span style="font-weight:700">{{ t.online }}</span><span style="font-size:13px;color:#68676C">{{ t.onlineD }}</span></button>
+      <button onClick="{{ modePlace }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border:0;border-radius:14px;background:#fff;cursor:pointer;text-align:start;box-shadow:{{ placeSh }}"><e-ic n="map-pin" s="20"></e-ic><span style="font-weight:700">{{ t.place }}</span><span style="font-size:13px;color:#68676C">{{ t.placeD }}</span></button>
+    </div>
+  </div>
+  <button onClick="{{ toggleRemind }}" role="switch" aria-checked="{{ remind }}" style="display:flex;align-items:center;gap:12px;min-height:60px;padding:0 14px;border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6;text-align:start;cursor:pointer"><e-ic n="bell-ring" s="20"></e-ic><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:700">{{ t.remind }}</span><span style="font-size:13px;color:#68676C">{{ t.remindD }}</span></span><span style="width:46px;height:28px;border-radius:999px;padding:3px;box-sizing:border-box;display:flex;background:{{ remindTrack }};justify-content:{{ remindJustify }}"><span style="width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span></button>
+  <button onClick="{{ planSave }}" style="margin-top:auto;min-height:56px;border:0;border-radius:999px;background:#202024;color:#fff;font:700 17px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer">{{ t.planBtn }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.notif }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 14px 20px;background:linear-gradient(180deg,#104059,#08585A 60%,#254A38);color:#fff">
+  <span style="font-size:15px;opacity:.85">{{ t.lockDate }}</span>
+  <bdi dir="ltr" style="font:500 76px/1 'Space Grotesk',sans-serif">17:58</bdi>
+  <e-pop style="width:100%;margin-top:28px"><button onClick="{{ go.prejoin }}" style="width:100%;display:flex;flex-direction:column;gap:6px;padding:14px;border:0;border-radius:20px;background:rgba(255,255,255,.92);color:#202024;text-align:start;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.2)">
+    <span style="display:flex;align-items:center;gap:8px;font-size:13px;color:#4E4D52"><span style="width:20px;height:20px;border-radius:6px;background:#202024;color:#fff;display:grid;place-items:center;font:700 11px 'Space Grotesk',sans-serif">e</span>eLearn<span style="margin-inline-start:auto">{{ t.now }}</span></span>
+    <span style="font-weight:700">{{ t.notifT }}</span><span style="font-size:15px">{{ t.notifP }}</span>
+    <span style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><span style="min-height:44px;border-radius:12px;background:#202024;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px"><e-ic n="video" s="16"></e-ic>{{ t.joinShort }}</span><span style="min-height:44px;border-radius:12px;background:#ECEAE6;font-weight:700;display:flex;align-items:center;justify-content:center">{{ t.later }}</span></span>
+  </button></e-pop>
+  <div style="width:100%;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.18);font-size:14px;box-sizing:border-box"><span style="font-weight:700">WhatsApp · {{ t.waProf }}</span><span style="opacity:.9">{{ t.waProfP }}</span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.prejoin }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;padding:4px 20px 20px;max-width:560px;width:100%;box-sizing:border-box">
+  <div style="display:flex;flex-direction:column;line-height:1.3"><span style="font:700 22px 'Space Grotesk','Readex Pro',sans-serif">{{ prejoinTitle }}</span><span style="font-size:14px;color:#68676C">{{ t.sessName }} · <bdi dir="ltr">18:00 – 19:30</bdi></span></div>
+  <div style="position:relative;aspect-ratio:4/3;border-radius:22px;background:#2C2C31;display:grid;place-items:center;overflow:hidden">
+    <sc-if value="{{ camOn }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;background:repeating-linear-gradient(135deg,#34343A 0 12px,#2C2C31 12px 24px);display:grid;place-items:center"><span style="font:500 12px ui-monospace,monospace;color:#B0AFB5">{{ t.camPreview }}</span></div></sc-if>
+    <sc-if value="{{ camOff }}" hint-placeholder-val="{{ true }}"><span style="width:84px;height:84px;border-radius:50%;background:#BAE7E1;color:#08585A;display:grid;place-items:center;font:700 30px 'Space Grotesk',sans-serif">{{ meIni }}</span></sc-if>
+    <div style="position:absolute;inset-inline:12px;bottom:12px;display:flex;justify-content:center;gap:10px">
+      <button onClick="{{ toggleMic }}" aria-pressed="{{ micOn }}" aria-label="{{ t.mic }}" style="width:52px;height:52px;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:{{ micBg }};color:{{ micFg }}"><e-ic n="{{ micIcon }}" s="22"></e-ic></button>
+      <button onClick="{{ toggleCam }}" aria-pressed="{{ camOn }}" aria-label="{{ t.cam }}" style="width:52px;height:52px;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:{{ camBg }};color:{{ camFg }}"><e-ic n="{{ camIcon }}" s="22"></e-ic></button>
+    </div>
+    <span style="position:absolute;inset-block-start:12px;inset-inline-start:12px;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:13px"><e-ic n="mic" s="13"></e-ic><span dir="ltr" style="display:flex;gap:2px;align-items:flex-end;height:12px"><span style="width:3px;height:5px;background:#7FD1A1;border-radius:2px"></span><span style="width:3px;height:9px;background:#7FD1A1;border-radius:2px"></span><span style="width:3px;height:12px;background:#7FD1A1;border-radius:2px"></span><span style="width:3px;height:6px;background:#5A5A60;border-radius:2px"></span></span></span>
+  </div>
+  <button onClick="{{ toggleSaver }}" role="switch" aria-checked="{{ saver }}" style="display:flex;align-items:center;gap:12px;min-height:60px;padding:0 14px;border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6;text-align:start;cursor:pointer"><e-ic n="gauge" s="20"></e-ic><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:700">{{ t.saver }}</span><span style="font-size:13px;color:#68676C">{{ t.saverD }}</span></span><span style="width:46px;height:28px;border-radius:999px;padding:3px;box-sizing:border-box;display:flex;background:{{ saverTrack }};justify-content:{{ saverJustify }}"><span style="width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span></button>
+  <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:#4E4D52"><span dir="ltr" style="display:flex"><span style="width:28px;height:28px;border-radius:50%;background:#104059;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #F4F2EE">SB</span><span style="width:28px;height:28px;border-radius:50%;background:#FFE2E2;color:#6D191C;font-size:11px;font-weight:700;display:grid;place-items:center;margin-left:-8px;box-shadow:0 0 0 2px #F4F2EE">AH</span><span style="width:28px;height:28px;border-radius:50%;background:#C0ECC9;color:#254A38;font-size:11px;font-weight:700;display:grid;place-items:center;margin-left:-8px;box-shadow:0 0 0 2px #F4F2EE">LM</span></span>{{ t.alreadyIn }}</div>
+  <button onClick="{{ go.join }}" style="margin-top:auto;min-height:56px;border:0;border-radius:999px;font:700 17px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;background:{{ joinBg }};color:#fff;box-shadow:{{ joinSh }}"><e-ic n="video" s="19"></e-ic>{{ prejoinBtn }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.lobby }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;padding:4px 20px 20px;max-width:560px;width:100%;box-sizing:border-box">
+  <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(32,32,36,.07)">
+    <div style="display:flex;align-items:center;gap:12px"><span style="width:48px;height:48px;border-radius:14px;background:#D6EEF8;color:#104059;display:grid;place-items:center;font:700 16px 'Space Grotesk','Readex Pro',sans-serif">{{ t.gIni }}</span><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font:700 18px 'Space Grotesk','Readex Pro',sans-serif">{{ t.sessName }}</span><span style="font-size:14px;color:#68676C">{{ t.today }} · <bdi dir="ltr">18:00 – 19:30</bdi></span></span></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#E3F3E7;color:#1F5A3A;font-weight:600;font-size:14px"><e-ic n="users" s="16"></e-ic>{{ waitingLabel }}</div>
+  </div>
+  <span style="font-weight:700">{{ t.checklist }}</span>
+  <div style="display:flex;flex-direction:column;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6;overflow:hidden">
+    <sc-for list="{{ checks }}" as="c" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border-top:1px solid #F1ECE2"><e-ic n="{{ c.icon }}" s="19"></e-ic><span style="flex:1;font-weight:600;font-size:15px">{{ c.label }}</span><span style="display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:{{ c.fg }}"><e-ic n="{{ c.state }}" s="15"></e-ic>{{ c.value }}</span></div></sc-for>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px"><span style="font-weight:700">{{ t.support }}</span><div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6"><span style="width:40px;height:48px;border-radius:6px;background:repeating-linear-gradient(180deg,#F4F2EE 0 6px,#fff 6px 10px);box-shadow:inset 0 0 0 1px #DDD9D2"></span><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:600;font-size:15px">{{ t.supportName }}</span><span style="font-size:13px;color:#68676C">PDF · 12 pages</span></span><e-ic n="check" s="18"></e-ic></div></div>
+  <button onClick="{{ go.start }}" style="margin-top:auto;min-height:56px;border:0;border-radius:999px;background:#A8383B;color:#fff;font:700 17px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:#fff"></span>{{ t.startNow }}</button>
+  <span style="text-align:center;font-size:13px;color:#68676C">{{ t.startHint }}</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.waiting }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:48px 24px 24px">
+  <span style="position:relative;width:96px;height:96px;border-radius:50%;background:#D6EEF8;display:grid;place-items:center;font:700 32px 'Space Grotesk',sans-serif;color:#104059">SB<span style="position:absolute;inset:-8px;border-radius:50%;box-shadow:inset 0 0 0 3px #19779E;opacity:.35"></span></span>
+  <h1 style="margin:0;font:700 24px/1.2 'Space Grotesk','Readex Pro',sans-serif">{{ t.waitT }}</h1>
+  <p style="margin:0;color:#4E4D52;max-width:290px;text-wrap:pretty">{{ t.waitP }}</p>
+  <bdi dir="ltr" style="padding:8px 16px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6;font:700 18px 'Space Grotesk',sans-serif">{{ countdown }}</bdi>
+  <div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:14px;border-radius:18px;background:#fff;text-align:start;box-sizing:border-box"><span style="font-weight:700">{{ t.meanwhile }}</span><sc-for list="{{ t.tips }}" as="tip" hint-placeholder-count="3"><span style="display:flex;gap:10px;align-items:center;font-size:15px"><e-ic n="{{ tip.i }}" s="17"></e-ic>{{ tip.l }}</span></sc-for></div>
+  <button onClick="{{ go.join }}" style="margin-top:auto;width:100%;min-height:52px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #CFCAC1;font-weight:700;cursor:pointer">{{ t.simulateAdmit }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.live }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;min-height:0;display:flex;flex-direction:column;background:#17171B;color:#fff;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:56px">
+    <span style="display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#A8383B;font-weight:700;font-size:13px"><span style="width:7px;height:7px;border-radius:50%;background:#fff"></span><bdi dir="ltr">{{ elapsed }}</bdi></span>
+    <span style="flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.sessName }}</span>
+    <span title="{{ t.network }}" style="display:flex;align-items:center;gap:4px;font-size:12px;color:{{ netColor }}"><e-ic n="{{ netIcon }}" s="16"></e-ic>{{ netLabel }}</span>
+  </div>
+  <sc-if value="{{ weak }}" hint-placeholder-val="{{ false }}"><div role="status" style="margin:0 12px 8px;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#3A3220;color:#F6E3B0;font-size:13px"><e-ic n="wifi-low" s="16"></e-ic><span>{{ t.weakMsg }}</span></div></sc-if>
+  <sc-if value="{{ sharing }}" hint-placeholder-val="{{ false }}"><div style="margin:0 12px 8px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;padding-inline-start:12px;border-radius:12px;background:#1F7A4D;font-size:14px;font-weight:600"><e-ic n="screen-share" s="16"></e-ic><span style="flex:1">{{ shareLabel }}</span><sc-if value="{{ isProfLive }}" hint-placeholder-val="{{ true }}"><button onClick="{{ toggleShare }}" style="min-height:36px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#1F5A3A;font-weight:700;cursor:pointer">{{ t.stopShare }}</button></sc-if></div></sc-if>
+
+  <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:grid;align-content:start;gap:10px;padding:0 12px 10px;grid-template-columns:{{ liveCols }}">
+    <div style="min-width:0;display:flex;flex-direction:column;gap:8px">
+      <sc-if value="{{ sharing }}" hint-placeholder-val="{{ false }}">
+        <div style="position:relative;min-height:220px;border-radius:16px;background:#fff;color:#202024;overflow:hidden;display:flex;flex-direction:column">
+          <div dir="ltr" style="display:flex;align-items:center;gap:6px;padding:6px 10px;background:#ECEAE6;font-size:11px;color:#4E4D52"><span style="width:8px;height:8px;border-radius:50%;background:#CFCAC1"></span><span style="width:8px;height:8px;border-radius:50%;background:#CFCAC1"></span><span style="flex:1;text-align:center">chap4-second-degre.pdf · 5/12</span></div>
+          <div dir="ltr" style="flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:8px;background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(25,119,158,.12) 27px 28px),#FBFAF7;text-align:left">
+            <span style="font:700 17px 'Space Grotesk',sans-serif">Chapitre 4 · Équations du second degré</span>
+            <span style="font:600 22px 'Space Grotesk',sans-serif">ax² + bx + c = 0</span>
+            <span style="font-size:15px">Δ = b² − 4ac</span>
+            <span style="font-size:14px;color:#4E4D52">Si Δ &gt; 0 : deux solutions réelles distinctes</span>
+            <span style="align-self:flex-start;margin-top:4px;padding:4px 10px;border-radius:8px;background:#FBF0D6;font-size:14px;font-weight:600">Exercice 3 : x² − 5x + 6 = 0</span>
+          </div>
+          <sc-if value="{{ pip }}" hint-placeholder-val="{{ true }}"><span style="position:absolute;inset-block-end:10px;inset-inline-end:10px;width:60px;height:76px;border-radius:12px;background:#2C2C31;display:grid;place-items:center;box-shadow:0 0 0 2px #2D7B54, 0 4px 12px rgba(0,0,0,.3)"><span style="width:40px;height:40px;border-radius:50%;background:#D6EEF8;color:#104059;font:700 14px 'Space Grotesk',sans-serif;display:grid;place-items:center">SB</span></span></sc-if>
+        </div>
+      </sc-if>
+      <div style="display:grid;gap:8px;grid-template-columns:{{ tileCols }}">
+        <sc-for list="{{ tiles }}" as="v" hint-placeholder-count="6">
+          <div style="position:relative;aspect-ratio:{{ tileRatio }};border-radius:14px;background:#2C2C31;display:grid;place-items:center;box-shadow:{{ v.ring }}">
+            <span style="width:{{ v.av }};height:{{ v.av }};border-radius:50%;display:grid;place-items:center;font:700 15px 'Space Grotesk','Readex Pro',sans-serif;background:{{ v.bg }};color:{{ v.fg }}">{{ v.ini }}</span>
+            <span style="position:absolute;inset-inline-start:6px;bottom:6px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 12px);padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.55);font-size:11px;white-space:nowrap;overflow:hidden"><e-ic n="{{ v.mic }}" s="11"></e-ic>{{ v.name }}</span>
+            <sc-if value="{{ v.hand }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;inset-block-start:6px;inset-inline-end:6px;width:26px;height:26px;border-radius:50%;background:#E0CA90;display:grid;place-items:center;font-size:14px">✋</span></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{ sidePanel }}" hint-placeholder-val="{{ false }}">
+      <aside style="min-width:0;display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:16px;background:#232328">
+        <span style="font-weight:700;padding:4px 4px 8px">{{ participantsTitle }}</span>
+        <sc-for list="{{ people }}" as="p" hint-placeholder-count="6"><div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;border-radius:10px;background:{{ p.rowBg }}"><span style="width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;background:{{ p.bg }};color:{{ p.fg }}">{{ p.ini }}</span><span style="flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span><sc-if value="{{ p.hand }}" hint-placeholder-val="{{ false }}"><span>✋</span></sc-if><e-ic n="{{ p.mic }}" s="15"></e-ic></div></sc-for>
+        <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:#2C2C31"><span style="font-size:13px;font-weight:700">{{ t.waitingRoom }}</span><div style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="flex:1">{{ waitName }}</span><button onClick="{{ admit }}" style="min-height:36px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#202024;font-weight:700;cursor:pointer">{{ t.admit }}</button></div></div>
+      </aside>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{ reactionShown }}" hint-placeholder-val="{{ false }}"><e-pop key="{{ reactKey }}" fx="scale" style="position:absolute;inset-inline-start:24px;bottom:110px;font-size:40px">{{ reaction }}</e-pop></sc-if>
+
+  <div style="flex:none;display:flex;align-items:center;justify-content:center;gap:2px;padding:8px 6px 12px;background:#111114">
+    <sc-for list="{{ controls }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.act }}" aria-pressed="{{ c.on }}" aria-label="{{ c.label }}" style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:52px;padding:4px 2px;border:0;border-radius:14px;background:transparent;color:#fff;cursor:pointer;font-size:11px;font-weight:600"><span style="position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:{{ c.bg }};color:{{ c.fg }}"><e-ic n="{{ c.icon }}" s="20"></e-ic><sc-if value="{{ c.badge }}" hint-placeholder-val="{{ false }}"><bdi dir="ltr" style="position:absolute;inset-block-start:-2px;inset-inline-end:-4px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#E0CA90;color:#202024;font-size:11px;display:grid;place-items:center">{{ c.badge }}</bdi></sc-if></span>{{ c.label }}</button></sc-for>
+    <button onClick="{{ leave }}" aria-label="{{ leaveLabel }}" style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px;padding:4px 2px;border:0;border-radius:14px;background:transparent;color:#fff;cursor:pointer;font-size:11px;font-weight:600"><span style="width:54px;height:44px;border-radius:999px;display:grid;place-items:center;background:#A8383B"><e-ic n="phone-off" s="20"></e-ic></span>{{ leaveLabel }}</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.attendance }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;padding:4px 16px 20px;max-width:720px;width:100%;box-sizing:border-box">
+  <div style="display:flex;flex-direction:column;line-height:1.3"><span style="font:700 22px 'Space Grotesk','Readex Pro',sans-serif">{{ t.attT }}</span><span style="font-size:14px;color:#68676C">{{ t.sessName }} · {{ t.today }} <bdi dir="ltr">18:00</bdi></span></div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"><sc-for list="{{ attStats }}" as="a" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:{{ a.bg }};color:{{ a.fg }}"><bdi dir="ltr" style="font:700 22px 'Space Grotesk',sans-serif">{{ a.n }}</bdi><span style="font-size:12px;font-weight:600">{{ a.label }}</span></div></sc-for></div>
+  <div style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#E7EFF3;color:#104059;font-size:14px"><e-ic n="sparkles" s="16"></e-ic><span>{{ t.attAuto }}</span></div>
+  <div style="display:flex;flex-direction:column;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6;overflow:hidden">
+    <sc-for list="{{ attRows }}" as="r" hint-placeholder-count="8">
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #F1ECE2">
+        <span style="width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:{{ r.avBg }};color:{{ r.avFg }}">{{ r.ini }}</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:700;font-size:15px">{{ r.name }}</span><span style="font-size:12px;color:#68676C">{{ r.detail }}</span></span>
+        <div role="radiogroup" aria-label="{{ r.name }}" style="display:flex;gap:2px;padding:2px;border-radius:999px;background:#F4F2EE"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" aria-label="{{ o.label }}" title="{{ o.label }}" onClick="{{ o.pick }}" style="width:40px;height:40px;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;font:700 13px 'Space Grotesk','Readex Pro',sans-serif;background:{{ o.bg }};color:{{ o.fg }}">{{ o.short }}</button></sc-for></div>
+      </div>
+    </sc-for>
+  </div>
+  <button onClick="{{ toggleNotify }}" role="switch" aria-checked="{{ notify }}" style="display:flex;align-items:center;gap:12px;min-height:60px;padding:0 14px;border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6;text-align:start;cursor:pointer"><e-ic n="send" s="19"></e-ic><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:700">{{ t.notifyParents }}</span><span style="font-size:13px;color:#68676C">{{ notifyDetail }}</span></span><span style="width:46px;height:28px;border-radius:999px;padding:3px;box-sizing:border-box;display:flex;background:{{ notifyTrack }};justify-content:{{ notifyJustify }}"><span style="width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></span></button>
+  <button onClick="{{ saveAtt }}" style="min-height:56px;border:0;border-radius:999px;background:#202024;color:#fff;font:700 17px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer">{{ t.saveAtt }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.summary }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;padding:24px 20px 20px;max-width:560px;width:100%;box-sizing:border-box">
+  <div style="display:flex;align-items:center;gap:12px"><e-pop fx="scale" inline=""><span style="width:48px;height:48px;border-radius:50%;background:#2D7B54;color:#fff;display:grid;place-items:center"><e-ic n="check" s="26"></e-ic></span></e-pop><span style="display:flex;flex-direction:column;line-height:1.25"><span style="font:700 22px 'Space Grotesk','Readex Pro',sans-serif">{{ t.sumT }}</span><span style="font-size:14px;color:#68676C">{{ t.sessName }}</span></span></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><sc-for list="{{ sumStats }}" as="a" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6"><bdi dir="ltr" style="font:700 20px 'Space Grotesk',sans-serif;text-align:{{ ltrAlign }}">{{ a.n }}</bdi><span style="font-size:13px;color:#68676C">{{ a.label }}</span></div></sc-for></div>
+  <div style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#FBF0D6;box-shadow:inset 0 0 0 1px #E0CA90;color:#5A410B"><span style="display:flex;align-items:center;gap:6px;font-weight:700"><e-ic n="clipboard-check" s="17"></e-ic>{{ t.sumAtt }}</span><span style="font-size:14px">{{ t.sumAttP }}</span><button onClick="{{ go.attendance }}" style="align-self:flex-start;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#202024;color:#fff;font-weight:700;cursor:pointer">{{ t.checkAtt }}</button></div>
+  <div style="display:flex;flex-direction:column;gap:8px"><span style="font-weight:700">{{ t.sumShared }}</span><div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6"><e-ic n="file-text" s="20"></e-ic><span style="flex:1;font-size:15px;font-weight:600">{{ t.supportName }}</span><span style="font-size:13px;color:#1F5A3A;font-weight:600">{{ t.sentToGroup }}</span></div></div>
+  <label style="display:flex;flex-direction:column;gap:6px"><span style="font-weight:700">{{ t.homework }}</span><textarea style="min-height:84px;padding:12px 14px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #CFCAC1;font:inherit;font-size:15px;resize:vertical;outline:none">{{ t.homeworkV }}</textarea></label>
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#4E4D52"><e-ic n="calendar" s="16"></e-ic>{{ t.nextSess }}</div>
+  <button onClick="{{ go.agenda }}" style="margin-top:auto;min-height:56px;border:0;border-radius:999px;background:#202024;color:#fff;font:700 17px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer">{{ t.sendClose }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.ended }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:44px 22px 20px">
+  <e-pop fx="scale"><span style="width:84px;height:84px;border-radius:50%;background:#E3F3E7;color:#2D7B54;display:grid;place-items:center"><e-ic n="calendar-check" s="40"></e-ic></span></e-pop>
+  <h1 style="margin:0;font:700 26px/1.15 'Space Grotesk','Readex Pro',sans-serif">{{ t.endT }}</h1>
+  <span style="display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#E3F3E7;color:#1F5A3A;font-weight:700;font-size:14px"><e-ic n="check" s="15"></e-ic>{{ t.youWere }} · <bdi dir="ltr">1 h 28</bdi></span>
+  <div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:8px;text-align:start">
+    <div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6"><e-ic n="file-text" s="20"></e-ic><span style="flex:1;display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:700;font-size:15px">{{ t.supportName }}</span><span style="font-size:13px;color:#68676C">{{ t.fromProf }}</span></span><e-ic n="download" s="18"></e-ic></div>
+    <div style="display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:16px;background:#FBF0D6;color:#5A410B"><e-ic n="notebook-pen" s="20"></e-ic><span style="display:flex;flex-direction:column;line-height:1.35"><span style="font-weight:700;font-size:15px">{{ t.homework }}</span><span style="font-size:14px">{{ t.homeworkV }}</span></span></div>
+    <div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #E3DED6"><e-ic n="calendar" s="20"></e-ic><span style="flex:1;font-size:15px">{{ t.nextSess }}</span><e-ic n="bell" s="18"></e-ic></div>
+  </div>
+  <button onClick="{{ go.agenda }}" style="margin-top:auto;width:100%;min-height:56px;border:0;border-radius:999px;background:#202024;color:#fff;font:700 17px 'Space Grotesk','Readex Pro',sans-serif;cursor:pointer">{{ t.backAgenda }}</button>
+</div>
+</sc-if>
+
+</div>
+
+<sc-if value="{{ chatOpen }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeChat }}" style="position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.4);display:flex;align-items:flex-end">
+    <e-pop style="width:100%"><div onClick="{{ stop }}" role="dialog" aria-label="{{ t.chat }}" style="display:flex;flex-direction:column;gap:10px;max-height:420px;padding:16px;border-radius:22px 22px 0 0;background:#fff">
+      <div style="display:flex;align-items:center;justify-content:space-between"><span style="font:700 18px 'Space Grotesk','Readex Pro',sans-serif">{{ t.chat }}</span><button onClick="{{ closeChat }}" aria-label="close" style="width:44px;height:44px;border:0;border-radius:50%;background:#F4F2EE;cursor:pointer;display:grid;place-items:center"><e-ic n="x" s="18"></e-ic></button></div>
+      <sc-for list="{{ t.msgs }}" as="m" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:2px;font-size:15px"><span style="font-size:12px;font-weight:700;color:#68676C">{{ m.who }}</span><span style="align-self:flex-start;padding:8px 12px;border-radius:14px;background:#F4F2EE">{{ m.txt }}</span></div></sc-for>
+      <div style="display:flex;gap:8px"><input placeholder="{{ t.chatPh }}" style="flex:1;min-width:0;min-height:48px;padding:0 14px;border:0;border-radius:999px;background:#F4F2EE;font-size:16px;outline:none"><button aria-label="send" style="width:48px;height:48px;border:0;border-radius:50%;background:#202024;color:#fff;cursor:pointer;display:grid;place-items:center"><e-ic n="send" s="18"></e-ic></button></div>
+    </div></e-pop>
+  </div>
+</sc-if>
+<sc-if value="{{ peopleOpen }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closePeople }}" style="position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.4);display:flex;align-items:flex-end">
+    <e-pop style="width:100%"><div onClick="{{ stop }}" role="dialog" style="display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto;padding:16px;border-radius:22px 22px 0 0;background:#fff">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="flex:1;min-width:0;font:700 18px 'Space Grotesk','Readex Pro',sans-serif;white-space:nowrap">{{ participantsTitle }}</span><button onClick="{{ muteAll }}" style="flex:none;white-space:nowrap;min-height:40px;padding:0 12px;border:0;border-radius:999px;background:#F4F2EE;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px"><e-ic n="mic-off" s="15"></e-ic>{{ t.muteAll }}</button></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#FBF0D6"><span style="flex:1;font-size:14px;color:#5A410B"><strong>{{ waitName }}</strong> · {{ t.inWaiting }}</span><button onClick="{{ admit }}" style="min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#202024;color:#fff;font-weight:700;cursor:pointer">{{ t.admit }}</button></div>
+      <sc-for list="{{ people }}" as="p" hint-placeholder-count="6"><div style="display:flex;align-items:center;gap:10px;min-height:48px"><span style="width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;background:{{ p.bg }};color:{{ p.fg }}">{{ p.ini }}</span><span style="flex:1;font-size:15px;font-weight:600">{{ p.name }}</span><sc-if value="{{ p.hand }}" hint-placeholder-val="{{ false }}"><button style="min-height:36px;padding:0 10px;border:0;border-radius:999px;background:#E0CA90;font-weight:700;font-size:13px;cursor:pointer">✋ {{ t.giveFloor }}</button></sc-if><e-ic n="{{ p.mic }}" s="17"></e-ic></div></sc-for>
+    </div></e-pop>
+  </div>
+</sc-if>
+<sc-if value="{{ confirmEnd }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.5);display:flex;align-items:{{ sheetAlign }};justify-content:center;padding:{{ sheetPad }}">
+    <e-pop style="width:100%;max-width:420px"><div role="alertdialog" style="display:flex;flex-direction:column;gap:10px;padding:20px;background:#fff;border-radius:{{ sheetRadius }}">
+      <h2 style="margin:0;font:700 20px/1.2 'Space Grotesk','Readex Pro',sans-serif">{{ t.endQ }}</h2>
+      <p style="margin:0;color:#4E4D52;font-size:15px">{{ t.endQP }}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><button onClick="{{ cancelEnd }}" style="min-height:48px;border:0;border-radius:999px;background:#F4F2EE;font-weight:700;cursor:pointer">{{ t.cancel }}</button><button onClick="{{ go.end }}" style="min-height:48px;border:0;border-radius:999px;background:#A8383B;color:#fff;font-weight:700;cursor:pointer">{{ t.endAll }}</button></div>
+    </div></e-pop>
+  </div>
+</sc-if>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset-inline:16px;bottom:96px;z-index:40;display:flex;justify-content:center;pointer-events:none"><e-pop key="{{ toastId }}"><div role="status" style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:#202024;color:#fff;font-weight:600;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25)"><span style="width:24px;height:24px;border-radius:50%;background:#2D7B54;display:grid;place-items:center;flex:none"><e-ic n="check" s="14"></e-ic></span>{{ toast }}</div></e-pop></div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:360,&quot;height&quot;:740},&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;agenda&quot;,&quot;plan&quot;,&quot;notif&quot;,&quot;prejoin&quot;,&quot;waiting&quot;,&quot;lobby&quot;,&quot;live&quot;,&quot;attendance&quot;,&quot;summary&quot;,&quot;ended&quot;],&quot;default&quot;:&quot;agenda&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;variant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;prof&quot;,&quot;eleve&quot;,&quot;primaire&quot;,&quot;parent&quot;,&quot;share&quot;,&quot;weak&quot;,&quot;chat&quot;,&quot;people&quot;,&quot;confirm&quot;,&quot;early&quot;],&quot;default&quot;:&quot;prof&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;lang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;fr&quot;,&quot;ar&quot;],&quot;default&quot;:&quot;fr&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;desktop&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;go&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(action: string) =&gt; void&quot;}}">
+const S = {
+  fr: { back: 'Retour', agenda: 'Agenda', planShort: 'Séance', plan: 'Planifier une séance', weekOf: 'Semaine du 5 octobre', live: 'En direct', nowLbl: 'Maintenant', liveNow: 'Ça commence !', subProf: 'Bonjour Sami', subEleve: 'Bonjour Rania', subParent: 'Bonjour Salma', subKid: 'Salut Adam !',
+    days: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'], online: 'En ligne', onlineD: 'Lien eLearn automatique', place: 'En présentiel', placeD: 'Adresse envoyée aux parents', placeName: 'Présentiel · Sfax, rue Habib Thameur',
+    start: 'Démarrer la séance', join: 'Rejoindre', soon: m => `Commence dans ${m} min`, done: 'Terminée', present: 'Présent(e)', absent: 'Absent(e)', late: 'En retard', excused: 'Excusé(e)',
+    kidMaths: 'Maths', kidProf: 'avec Mme Hela', kidJoin: 'Entrer dans la classe', kidArabe: 'Arabe', kidArabeWhen: 'Samedi à 9 h',
+    presenceMonth: 'Présence de Yasmine en octobre', excuse: 'Prévenir d’une absence',
+    group: 'Groupe', date: 'Date', from: 'Début', to: 'Fin', repeat: 'Répétition', once: 'Une fois', weekly: 'Chaque semaine', weeklyHint: 'Tous les mardis jusqu’au 30 juin, hors vacances scolaires.', where: 'Lieu', remind: 'Rappel aux élèves et parents', remindD: 'Notification 30 min avant, et au début', planBtn: 'Planifier', planT: 'Planifier une séance', tPlanned: 'Séance planifiée, les élèves sont prévenus',
+    lockDate: 'mardi 7 octobre', now: 'maintenant', notifT: 'Maths 9e commence dans 2 min', notifP: 'M. Ben Ali t’attend. Touche pour rejoindre.', joinShort: 'Rejoindre', later: 'Plus tard', waProf: 'M. Ben Ali', waProfP: 'Le lien de la séance est dans eLearn, à tout de suite',
+    sessName: 'Maths 9e · Groupe A', gIni: 'Ma', today: 'Aujourd’hui', prejoinT: 'Prêt(e) à rejoindre ?', prejoinKid: 'Tu es prêt ?', camPreview: 'aperçu caméra', mic: 'Micro', cam: 'Caméra', saver: 'Économie de données', saverD: 'Vidéos des autres coupées, son et écran du prof gardés. Environ 4 fois moins de 4G.', alreadyIn: 'M. Ben Ali, Aziz et 7 autres sont là', joinNow: 'Rejoindre la séance', notStarted: 'Entrer en salle d’attente',
+    lobbyT: 'Démarrer la séance', waiting: n => `${n} élèves attendent déjà`, checklist: 'Vérifications', checks: [['mic', 'Micro', 'OK'], ['video', 'Caméra', 'OK'], ['wifi', 'Connexion', 'Bonne'], ['users', 'Salle d’attente', 'Activée']], support: 'Support à partager', supportName: 'Chap. 4 · Second degré.pdf', startNow: 'Démarrer maintenant', startHint: 'Les élèves en attente entrent automatiquement.',
+    waitT: 'Le prof va bientôt commencer', waitP: 'Tu es dans la salle d’attente. Tu entreras dès que M. Ben Ali démarre.', meanwhile: 'En attendant', tips: [{ i: 'notebook', l: 'Prépare ton cahier et un stylo' }, { i: 'headphones', l: 'Mets des écouteurs si tu peux' }, { i: 'mic-off', l: 'Ton micro sera coupé en entrant' }], simulateAdmit: 'Simuler : le prof démarre',
+    network: 'Réseau', netGood: 'Bon', netWeak: 'Faible', weakMsg: 'Connexion faible : les vidéos sont coupées pour garder le son et l’écran du prof.', youShare: 'Vous partagez votre écran', profShares: 'M. Ben Ali partage son écran', stopShare: 'Arrêter',
+    cMic: 'Micro', cCam: 'Caméra', cShare: 'Partager', cPeople: 'Élèves', cHand: 'Main', cReact: 'Réagir', cChat: 'Chat', end: 'Terminer', leave: 'Quitter', chat: 'Messages de la séance', chatPh: 'Écrire un message…',
+    msgs: [{ who: 'M. Ben Ali', txt: 'Faites l’exercice 3, je vous laisse 5 min.' }, { who: 'Aziz', txt: 'Monsieur, Δ = 1 ?' }, { who: 'M. Ben Ali', txt: 'Exact, donc deux solutions.' }],
+    participants: n => `Participants (${n})`, waitingRoom: 'Salle d’attente', inWaiting: 'en salle d’attente', admit: 'Faire entrer', muteAll: 'Tout couper', giveFloor: 'Donner la parole', tAdmitted: n => `${n} est entré`, tMuted: 'Tous les micros sont coupés', tHand: 'Main levée, le prof est prévenu', tHandDown: 'Main baissée', tShare: 'Partage d’écran lancé',
+    endQ: 'Terminer la séance pour tous ?', endQP: 'Les 11 élèves seront déconnectés. Vous pourrez vérifier la présence juste après.', endAll: 'Terminer', cancel: 'Annuler',
+    attT: 'Présence', attAuto: 'Pré-remplie automatiquement : présent si connecté 10 min ou plus, en retard après 18:10. Vous pouvez corriger.', aShort: ['P', 'R', 'A'], aLabels: ['Présent(e)', 'En retard', 'Absent(e)'], joinedAt: t => `Connecté(e) à ${t}`, never: 'Pas connecté(e)', excusedBy: 'Absence signalée par le parent',
+    notifyParents: 'Prévenir les parents des absents', notifyDetail: n => `${n} parent(s) recevront une notification`, saveAtt: 'Enregistrer la présence', tSaved: 'Présence enregistrée',
+    statLabels: ['Présents', 'Retards', 'Absents', 'Excusés'],
+    sumT: 'Séance terminée', sumStats: [['1 h 28', 'Durée'], ['10/12', 'Présents'], ['14', 'Messages']], sumAtt: 'Présence à vérifier', sumAttP: 'Pré-remplie : 9 présents, 1 en retard, 2 absents. Un coup d’œil avant d’enregistrer.', checkAtt: 'Vérifier', sumShared: 'Support partagé', sentToGroup: 'Envoyé au groupe', homework: 'Devoir', homeworkV: 'Exercices 4 à 7 page 52, pour jeudi.', nextSess: 'Prochaine séance : jeudi 9 octobre à 18:00', sendClose: 'Envoyer le résumé et fermer',
+    endT: 'Séance terminée', youWere: 'Présente', fromProf: 'Partagé par M. Ben Ali', backAgenda: 'Retour à l’agenda',
+    navG: 'Mes groupes', navA: 'Agenda', navP: 'Profil',
+    sess: { prof: [['Maths 9e · Groupe A', '18:00', '19:30', 'live', '#19779E'], ['Physique Bac · Sc. exp.', '20:00', '21:30', 'later', '#088488']], eleve: [['Physique 2e · Sciences', '18:00', '19:30', 'live', '#088488'], ['Anglais 2e', '20:00', '21:00', 'later', '#DA6A6C']], parent: [['Maths 7e · Groupe B', '15:00', '16:00', 'done', '#DA6A6C'], ['Arabe 7e', '17:00', '18:00', 'later', '#2D7B54']] },
+    hist: [['Maths 7e · Groupe B', 'Mar. 30 sept.', 0], ['Arabe 7e', 'Sam. 27 sept.', 0], ['Maths 7e · Groupe B', 'Mer. 24 sept.', 2]] },
+  ar: { back: 'رجوع', agenda: 'الجدول', planShort: 'حصّة', plan: 'برمجة حصّة', weekOf: 'أسبوع 5 أكتوبر', live: 'مباشر', nowLbl: 'الآن', liveNow: 'بدأت الحصّة!', subProf: 'مرحبًا سامي', subEleve: 'مرحبًا رانية', subParent: 'مرحبًا سلمى', subKid: 'أهلًا آدم!',
+    days: ['إث', 'ثل', 'أر', 'خم', 'جم', 'سب', 'أح'], online: 'عن بعد', onlineD: 'رابط eLearn تلقائي', place: 'حضوري', placeD: 'يُرسل العنوان إلى الأولياء', placeName: 'حضوري · صفاقس، نهج الحبيب ثامر',
+    start: 'بدء الحصّة', join: 'انضمام', soon: m => `تبدأ بعد ${m} دقيقة`, done: 'انتهت', present: 'حاضر(ة)', absent: 'غائب(ة)', late: 'متأخّر(ة)', excused: 'غياب مبرَّر',
+    kidMaths: 'رياضيات', kidProf: 'مع الأستاذة هالة', kidJoin: 'ادخل إلى القسم', kidArabe: 'عربية', kidArabeWhen: 'السبت على الساعة 9',
+    presenceMonth: 'حضور ياسمين في أكتوبر', excuse: 'الإعلام بغياب',
+    group: 'المجموعة', date: 'التاريخ', from: 'البداية', to: 'النهاية', repeat: 'التكرار', once: 'مرّة واحدة', weekly: 'كلّ أسبوع', weeklyHint: 'كلّ ثلاثاء حتى 30 جوان، باستثناء العطل المدرسية.', where: 'المكان', remind: 'تذكير للتلاميذ والأولياء', remindD: 'إشعار قبل 30 دقيقة، وعند البداية', planBtn: 'برمجة', planT: 'برمجة حصّة', tPlanned: 'تمّت برمجة الحصّة وإعلام التلاميذ',
+    lockDate: 'الثلاثاء 7 أكتوبر', now: 'الآن', notifT: 'رياضيات 9 تبدأ بعد دقيقتين', notifP: 'الأستاذ بن علي في انتظارك. المس للانضمام.', joinShort: 'انضمام', later: 'لاحقًا', waProf: 'الأستاذ بن علي', waProfP: 'رابط الحصّة في eLearn، إلى اللقاء',
+    sessName: 'رياضيات 9 · المجموعة أ', gIni: 'ر', today: 'اليوم', prejoinT: 'مستعدّ(ة) للانضمام؟', prejoinKid: 'هل أنت مستعدّ؟', camPreview: 'معاينة الكاميرا', mic: 'الميكروفون', cam: 'الكاميرا', saver: 'توفير البيانات', saverD: 'تُقطع فيديوهات الآخرين ويبقى الصوت وشاشة الأستاذ. استهلاك 4G أقلّ بأربع مرّات تقريبًا.', alreadyIn: 'الأستاذ بن علي وعزيز و7 آخرون هنا', joinNow: 'الانضمام إلى الحصّة', notStarted: 'الدخول إلى قاعة الانتظار',
+    lobbyT: 'بدء الحصّة', waiting: n => `${n} تلاميذ في الانتظار`, checklist: 'التحقّقات', checks: [['mic', 'الميكروفون', 'جيّد'], ['video', 'الكاميرا', 'جيّدة'], ['wifi', 'الاتّصال', 'جيّد'], ['users', 'قاعة الانتظار', 'مفعّلة']], support: 'محتوى للمشاركة', supportName: 'الفصل 4 · الدرجة الثانية.pdf', startNow: 'البدء الآن', startHint: 'يدخل التلاميذ المنتظرون تلقائيًا.',
+    waitT: 'سيبدأ الأستاذ قريبًا', waitP: 'أنت في قاعة الانتظار. ستدخل بمجرّد أن يبدأ الأستاذ بن علي.', meanwhile: 'في الأثناء', tips: [{ i: 'notebook', l: 'حضّر كرّاسك وقلمًا' }, { i: 'headphones', l: 'ضع سمّاعات إن أمكن' }, { i: 'mic-off', l: 'سيكون ميكروفونك مغلقًا عند الدخول' }], simulateAdmit: 'محاكاة: الأستاذ يبدأ',
+    network: 'الشبكة', netGood: 'جيّدة', netWeak: 'ضعيفة', weakMsg: 'اتّصال ضعيف: أُوقفت الفيديوهات للحفاظ على الصوت وشاشة الأستاذ.', youShare: 'أنت تشارك شاشتك', profShares: 'الأستاذ بن علي يشارك شاشته', stopShare: 'إيقاف',
+    cMic: 'ميكروفون', cCam: 'كاميرا', cShare: 'مشاركة', cPeople: 'التلاميذ', cHand: 'يد', cReact: 'تفاعل', cChat: 'دردشة', end: 'إنهاء', leave: 'مغادرة', chat: 'رسائل الحصّة', chatPh: 'اكتب رسالة…',
+    msgs: [{ who: 'الأستاذ بن علي', txt: 'أنجزوا التمرين 3، لديكم 5 دقائق.' }, { who: 'عزيز', txt: 'أستاذ، Δ = 1؟' }, { who: 'الأستاذ بن علي', txt: 'صحيح، إذن حلّان.' }],
+    participants: n => `المشاركون (${n})`, waitingRoom: 'قاعة الانتظار', inWaiting: 'في قاعة الانتظار', admit: 'إدخال', muteAll: 'كتم الجميع', giveFloor: 'إعطاء الكلمة', tAdmitted: n => `دخل ${n}`, tMuted: 'تمّ إغلاق كلّ الميكروفونات', tHand: 'رفعت يدك، الأستاذ على علم', tHandDown: 'أنزلت يدك', tShare: 'بدأت مشاركة الشاشة',
+    endQ: 'إنهاء الحصّة للجميع؟', endQP: 'سيُفصل التلاميذ الـ11. يمكنك التحقّق من الحضور مباشرة بعد ذلك.', endAll: 'إنهاء', cancel: 'إلغاء',
+    attT: 'الحضور', attAuto: 'معبّأ تلقائيًا: حاضر إن اتّصل 10 دقائق أو أكثر، ومتأخّر بعد 18:10. يمكنك التصحيح.', aShort: ['ح', 'ت', 'غ'], aLabels: ['حاضر(ة)', 'متأخّر(ة)', 'غائب(ة)'], joinedAt: t => `اتّصل(ت) على ${t}`, never: 'لم يتّصل(ت)', excusedBy: 'غياب أعلم به الوليّ',
+    notifyParents: 'إعلام أولياء الغائبين', notifyDetail: n => `سيتلقّى ${n} وليّ إشعارًا`, saveAtt: 'حفظ الحضور', tSaved: 'تمّ حفظ الحضور',
+    statLabels: ['حاضرون', 'متأخّرون', 'غائبون', 'مبرَّر'],
+    sumT: 'انتهت الحصّة', sumStats: [['1 h 28', 'المدّة'], ['10/12', 'حاضرون'], ['14', 'رسائل']], sumAtt: 'الحضور للتحقّق', sumAttP: 'معبّأ مسبقًا: 9 حاضرون، 1 متأخّر، 2 غائبان. نظرة سريعة قبل الحفظ.', checkAtt: 'تحقّق', sumShared: 'المحتوى المشارَك', sentToGroup: 'أُرسل إلى المجموعة', homework: 'الواجب', homeworkV: 'التمارين من 4 إلى 7 صفحة 52، ليوم الخميس.', nextSess: 'الحصّة القادمة: الخميس 9 أكتوبر على 18:00', sendClose: 'إرسال الملخّص والإغلاق',
+    endT: 'انتهت الحصّة', youWere: 'حاضرة', fromProf: 'شاركه الأستاذ بن علي', backAgenda: 'العودة إلى الجدول',
+    navG: 'مجموعاتي', navA: 'الجدول', navP: 'الملف الشخصي',
+    sess: { prof: [['رياضيات 9 · المجموعة أ', '18:00', '19:30', 'live', '#19779E'], ['فيزياء باكالوريا · علوم تجريبية', '20:00', '21:30', 'later', '#088488']], eleve: [['فيزياء 2 ثانوي · علوم', '18:00', '19:30', 'live', '#088488'], ['إنجليزية 2 ثانوي', '20:00', '21:00', 'later', '#DA6A6C']], parent: [['رياضيات 7 · المجموعة ب', '15:00', '16:00', 'done', '#DA6A6C'], ['عربية 7 أساسي', '17:00', '18:00', 'later', '#2D7B54']] },
+    hist: [['رياضيات 7 · المجموعة ب', 'الثلاثاء 30 سبتمبر', 0], ['عربية 7 أساسي', 'السبت 27 سبتمبر', 0], ['رياضيات 7 · المجموعة ب', 'الأربعاء 24 سبتمبر', 2]] }
+};
+const AV = [['#D6EEF8', '#104059'], ['#FFE2E2', '#6D191C'], ['#C0ECC9', '#254A38'], ['#BAE7E1', '#08585A'], ['#F6EDD3', '#6B4E0E']];
+const STU = { fr: ['Aziz Hammami', 'Lina Mansour', 'Youssef Karray', 'Nour Jaziri', 'Mehdi Sassi', 'Sarra Ayed', 'Ines Belhaj', 'Khalil Dridi', 'Omar Gharbi', 'Rayen Bouzid', 'Amira Sfaxi', 'Firas Laabidi'], ar: ['عزيز الحمّامي', 'لينا منصور', 'يوسف كراي', 'نور الجزيري', 'مهدي ساسي', 'سارة عيّاد', 'إيناس بالحاج', 'خليل الدريدي', 'عمر الغربي', 'ريان بوزيد', 'أميرة الصفاقسي', 'فراس العبيدي'] };
+const ATT0 = [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 3];
+const JOIN = ['17:58', '18:00', '17:59', '18:01', '18:00', '18:02', '17:57', '18:14', '18:03', '18:00', '', ''];
+const ini = n => /[\u0600-\u06FF]/.test(n) ? n[0] : n.split(' ').map(w => w[0]).slice(0, 2).join('');
+const NAV = ['back', 'plan', 'prejoin', 'join', 'start', 'end', 'attendance', 'agenda', 'leave', 'lobby'];
+class Component extends DCLogic {
+  state = { mic: false, cam: false, saver: true, share: null, hand: null, react: null, reactKey: 0, chat: null, people: null, confirm: false, admitted: false, muted: false, att: null, notify: true, rep: 'w', mode: 'on', remind: true, pg: 0, kid: 0, toast: null, toastId: 0, sec: 1520, wait: 134 };
+  emit = k => () => this.props.go && this.props.go(k);
+  flash(m) { clearTimeout(this._t); this.setState(s => ({ toast: m, toastId: s.toastId + 1 })); this._t = setTimeout(() => this.setState({ toast: null }), 2200); }
+  componentDidMount() { this._i = setInterval(() => this.setState(s => ({ sec: s.sec + 1, wait: s.wait > 0 ? s.wait - 1 : 134 })), 1000); }
+  componentWillUnmount() { clearInterval(this._i); clearTimeout(this._t); }
+  renderVals() {
+    const lang = this.props.lang || 'fr', t = S[lang], rtl = lang === 'ar', desktop = !!this.props.desktop;
+    const scr = this.props.screen || 'agenda', v = this.props.variant || 'prof';
+    const st = this.state;
+    const go = {}; NAV.forEach(k => go[k] = this.emit(k));
+    const isProf = ['prof', 'share', 'people', 'confirm'].includes(v), isParent = v === 'parent', kidMode = v === 'primaire';
+    const role = isProf ? 'prof' : isParent ? 'parent' : 'eleve';
+    const agendaDesk = scr === 'agenda' && desktop && isProf;
+    const s = { agenda: scr === 'agenda' && !agendaDesk, agendaDesk, plan: scr === 'plan', notif: scr === 'notif', prejoin: scr === 'prejoin', lobby: scr === 'lobby', waiting: scr === 'waiting', live: scr === 'live', attendance: scr === 'attendance', summary: scr === 'summary', ended: scr === 'ended' };
+    s.bar = ['plan', 'prejoin', 'lobby', 'attendance'].includes(scr) || (scr === 'waiting');
+    const pill = (on) => ({ bg: on ? '#104059' : '#fff', fg: on ? '#fff' : '#202024', sh: on ? 'none' : 'inset 0 0 0 1px #CFCAC1' });
+    const week = t.days.map((name, i) => { const on = i === 1; return { name, num: 6 + i, bg: on ? '#202024' : '#fff', fg: on ? '#fff' : '#202024', dot: [1, 1, 1, 1, 0, 1, 0][i] ? (on ? '#E0CA90' : '#19779E') : 'transparent', pick: () => {} }; });
+    const sessions = (t.sess[role] || []).map(([name, start, end, kind, color]) => {
+      const live = kind === 'live';
+      return { name, start, end, color, live, liveLbl: isProf ? t.nowLbl : t.live, mode: t.online, modeIcon: 'video', sh: live ? 'inset 0 0 0 2px #A8383B, 0 8px 24px rgba(32,32,36,.07)' : 'inset 0 0 0 1px #E3DED6',
+        cta: live && !isParent ? (isProf ? t.start : t.join) : '', ctaBg: isProf ? '#A8383B' : '#202024', go: isProf ? go.lobby : go.prejoin,
+        soon: kind === 'soon' ? t.soon(12) : '', status: kind === 'done' ? t.present : '', stBg: '#E3F3E7', stFg: '#1F5A3A' };
+    });
+    if (isParent) sessions[1].mode = t.placeName, sessions[1].modeIcon = 'map-pin';
+    const dots = [0, 0, 0, 0, 2, 0, 0, 0, 0].map(x => x === 2 ? '#A8383B' : '#2D7B54');
+    const H = [[t.present, '#E3F3E7', '#1F5A3A'], [t.late, '#FBF0D6', '#6B4E0E'], [t.absent, '#FDE8E8', '#A8383B']];
+    const history = t.hist.map(([name, when, k]) => ({ name, when, label: H[k][0], bg: H[k][1], fg: H[k][2] }));
+    const deskDays = t.days.slice(0, 6).map((name, i) => ({ name, num: 6 + i, bg: i === 1 ? '#F2F7FA' : '#fff', fg: i === 1 ? '#19779E' : '#202024' }));
+    const hours = ['15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+    const g1 = t.sess.prof[0][0], g2 = t.sess.prof[1][0];
+    const item = (name, time, startH, dur, c, live) => ({ name, time, live, top: ((startH - 15) * 64 + 2) + 'px', h: (dur * 64 - 4) + 'px', bg: live ? '#A8383B' : AV[c][0], fg: live ? '#fff' : AV[c][1], sh: 'none', go: live ? go.lobby : () => {} });
+    const deskCols = [[item(g1, '18:00–19:30', 18, 1.5, 0)], [item(g1, '18:00–19:30', 18, 1.5, 0, true)], [item(g2, '16:00–17:30', 16, 1.5, 3)], [item(g1, '18:00–19:30', 18, 1.5, 0)], [], [item(g2, '15:00–16:30', 15, 1.5, 3)]].map(items => ({ items }));
+    // live
+    const isProfLive = isProf;
+    const weak = v === 'weak';
+    const sharing = st.share === null ? (v === 'share' || (!isProf)) : st.share;
+    const names = STU[lang];
+    const n = st.admitted ? 12 : 11;
+    const tileN = desktop ? 9 : sharing ? 4 : 6;
+    const handIdx = st.hand === null ? (isProf ? 2 : -1) : (st.hand ? 99 : -1);
+    const tiles = [];
+    const profT = { ini: 'SB', name: lang === 'fr' ? 'M. Ben Ali' : 'الأستاذ بن علي', bg: AV[0][0], fg: AV[0][1], mic: 'mic', ring: 'none', hand: false, av: '48px' };
+    if (!isProf && !sharing) tiles.push({ ...profT, ring: 'inset 0 0 0 2px #2D7B54' });
+    if (!isProf) tiles.push({ ini: 'RT', name: lang === 'fr' ? 'Moi' : 'أنا', bg: AV[3][0], fg: AV[3][1], mic: st.mic ? 'mic' : 'mic-off', ring: 'none', hand: !!st.hand, av: '48px' });
+    for (let i = 0; tiles.length < tileN; i++) { const c = AV[(i + 1) % 5]; tiles.push({ ini: ini(names[i]), name: names[i].split(' ')[0], bg: weak ? '#3A3A40' : c[0], fg: weak ? '#C9C8CC' : c[1], mic: (i === 0 && !st.muted) ? 'mic' : 'mic-off', ring: i === 0 && !st.muted ? 'inset 0 0 0 2px #2D7B54' : 'none', hand: i === handIdx, av: '48px' }); }
+    const people = names.slice(0, n - 1).filter((x, i) => i !== 8 || st.admitted).map((nm, i) => { const c = AV[(i + 1) % 5]; return { name: nm, ini: ini(nm), bg: c[0], fg: c[1], mic: i === 0 && !st.muted ? 'mic' : 'mic-off', hand: i === handIdx, rowBg: i === handIdx ? 'rgba(224,202,144,.15)' : 'transparent' }; });
+    const ctl = (icon, label, on, act, danger, badge) => ({ icon, label, on, act, badge: badge || '', bg: danger ? '#A8383B' : on ? '#fff' : '#2C2C31', fg: danger ? '#fff' : on ? '#202024' : '#fff' });
+    const shareCtl = ctl('screen-share', t.cShare, sharing, () => { const nv = !sharing; this.setState({ share: nv }); if (nv) this.flash(t.tShare); });
+    const controls = isProf
+      ? [ctl(st.mic || st.mic === false && false ? 'mic' : 'mic', t.cMic, true, () => {}), ctl('video', t.cCam, true, () => {}), shareCtl, ...(desktop ? [] : [ctl('users', t.cPeople, false, () => this.setState({ people: true }), false, '1')]), ctl('message-circle', t.cChat, false, () => this.setState({ chat: true }))]
+      : [ctl(st.mic ? 'mic' : 'mic-off', t.cMic, st.mic, () => this.setState(x => ({ mic: !x.mic })), !st.mic && false), ctl(st.cam ? 'video' : 'video-off', t.cCam, st.cam, () => this.setState(x => ({ cam: !x.cam }))), ctl('hand', t.cHand, !!st.hand, () => { const nv = !st.hand; this.setState({ hand: nv }); this.flash(nv ? t.tHand : t.tHandDown); }), ctl('smile-plus', t.cReact, false, () => this.setState(x => ({ react: ['👍', '👏', '❓', '🙌'][x.reactKey % 4], reactKey: x.reactKey + 1 }))), ctl('message-circle', t.cChat, false, () => this.setState({ chat: true }), false, '3')];
+    const sec = st.sec, el = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    // attendance
+    const att = st.att || ATT0;
+    const attRows = names.map((nm, i) => { const a = att[i]; const c = AV[i % 5]; return { name: nm, ini: ini(nm), avBg: c[0], avFg: c[1], detail: a === 3 ? t.excusedBy : JOIN[i] ? t.joinedAt(JOIN[i]) : t.never,
+      opts: [0, 1, 2].map(k => { const on = a === k || (k === 2 && a === 3); const col = [['#2D7B54', '#fff'], ['#987018', '#fff'], ['#A8383B', '#fff']][k]; return { short: t.aShort[k], label: t.aLabels[k], on, bg: on ? col[0] : 'transparent', fg: on ? col[1] : '#4E4D52', pick: () => this.setState(x => { const arr = [...(x.att || ATT0)]; arr[i] = k; return { att: arr }; }) }; }) }; });
+    const cnt = k => att.filter(x => x === k).length;
+    const absents = cnt(2);
+    const stats = [[cnt(0), '#E3F3E7', '#1F5A3A'], [cnt(1), '#FBF0D6', '#6B4E0E'], [cnt(2), '#FDE8E8', '#A8383B'], [cnt(3), '#ECEAE6', '#4E4D52']].map(([nn, bg, fg], i) => ({ n: nn, bg, fg, label: t.statLabels[i] }));
+    const sw = on => ({ track: on ? '#2D7B54' : '#CFCAC1', justify: on ? 'flex-end' : 'flex-start' });
+    const swR = sw(st.remind), swS = sw(st.saver), swN = sw(st.notify);
+    const flip = j => rtl ? (j === 'flex-end' ? 'flex-start' : 'flex-end') : j;
+    const deskNav = [['navG', 'users', 0], ['navA', 'calendar', 1], ['navP', 'user', 0]].map(([k, icon, on]) => ({ label: t[k], icon, go: () => {}, bg: on ? '#E7EFF3' : 'transparent', fg: on ? '#104059' : '#202024' }));
+    const wt = st.wait;
+    return {
+      t, lang, dir: rtl ? 'rtl' : 'ltr', ltrAlign: rtl ? 'right' : 'left', s, go, desktop,
+      pageBg: s.live ? '#17171B' : kidMode ? '#FFF8EC' : '#F4F2EE', sideNav: desktop && !s.live, deskNav, padX: desktop ? '32px' : '16px',
+      barTitle: { plan: t.planT, lobby: t.lobbyT, prejoin: '', attendance: '', waiting: '' }[scr] || '',
+      isProf, isParent, kidMode, listMode: !kidMode, agendaSub: isProf ? t.subProf : isParent ? t.subParent : kidMode ? t.subKid : t.subEleve,
+      kidTabs: [['Yasmine', '👧', '#FFE2E2'], ['Adam', '👦', '#C0ECC9']].map(([name, emoji, av], i) => ({ name: lang === 'ar' ? ['ياسمين', 'آدم'][i] : name, emoji, av, pick: () => this.setState({ kid: i }), bg: st.kid === i ? '#fff' : 'transparent', sh: st.kid === i ? 'inset 0 0 0 2px #19779E' : 'inset 0 0 0 1px #CFCAC1' })),
+      week, sessions, dots, history, deskDays, hours, deskCols,
+      planGroups: [g1, g2].map((label, i) => ({ label, pick: () => this.setState({ pg: i }), ...pill(st.pg === i) })),
+      weekly: st.rep === 'w', repOnce: () => this.setState({ rep: 'o' }), repWeek: () => this.setState({ rep: 'w' }), repOnceBg: st.rep === 'o' ? '#fff' : 'transparent', repWeekBg: st.rep === 'w' ? '#fff' : 'transparent',
+      modeOnline: () => this.setState({ mode: 'on' }), modePlace: () => this.setState({ mode: 'pl' }), onlineSh: st.mode === 'on' ? 'inset 0 0 0 2px #19779E' : 'inset 0 0 0 1px #E3DED6', placeSh: st.mode === 'pl' ? 'inset 0 0 0 2px #19779E' : 'inset 0 0 0 1px #E3DED6',
+      remind: st.remind, toggleRemind: () => this.setState(x => ({ remind: !x.remind })), remindTrack: swR.track, remindJustify: flip(swR.justify),
+      planSave: () => { this.flash(t.tPlanned); this.props.go && setTimeout(() => this.props.go('agenda'), 900); },
+      prejoinTitle: kidMode ? t.prejoinKid : t.prejoinT, meIni: 'RT',
+      micOn: st.mic, camOn: st.cam, camOff: !st.cam, toggleMic: () => this.setState(x => ({ mic: !x.mic })), toggleCam: () => this.setState(x => ({ cam: !x.cam })),
+      micBg: st.mic ? '#fff' : '#A8383B', micFg: st.mic ? '#202024' : '#fff', micIcon: st.mic ? 'mic' : 'mic-off', camBg: st.cam ? '#fff' : '#A8383B', camFg: st.cam ? '#202024' : '#fff', camIcon: st.cam ? 'video' : 'video-off',
+      saver: st.saver, toggleSaver: () => this.setState(x => ({ saver: !x.saver })), saverTrack: swS.track, saverJustify: flip(swS.justify),
+      prejoinBtn: v === 'early' ? t.notStarted : t.joinNow, joinBg: kidMode ? '#088488' : '#202024', joinSh: kidMode ? '0 4px 0 #08585A' : 'none',
+      waitingLabel: t.waiting(7), checks: t.checks.map(([icon, label, value]) => ({ icon, label, value, state: 'circle-check', fg: '#1F5A3A' })),
+      countdown: `${Math.floor(wt / 60)}:${String(wt % 60).padStart(2, '0')}`,
+      elapsed: el, weak, netIcon: weak ? 'wifi-low' : 'wifi', netColor: weak ? '#F6E3B0' : '#9FDDB8', netLabel: weak ? t.netWeak : t.netGood,
+      sharing, isProfLive, shareLabel: isProf ? t.youShare : t.profShares, toggleShare: () => this.setState({ share: false }), pip: !isProf,
+      liveCols: desktop ? 'minmax(0,1fr) 300px' : '1fr', sidePanel: desktop && isProf, tileCols: desktop ? (sharing ? 'repeat(5,1fr)' : 'repeat(3,1fr)') : 'repeat(2,1fr)', tileRatio: sharing ? '4/3' : desktop ? '16/10' : '1/1',
+      tiles: sharing && desktop ? tiles.slice(0, 5) : tiles, people, participantsTitle: t.participants(n), controls,
+      reactionShown: !!st.react, reaction: st.react, reactKey: st.reactKey,
+      leaveLabel: isProf ? t.end : t.leave, leave: isProf ? () => this.setState({ confirm: true }) : this.emit('leave'),
+      chatOpen: st.chat === null ? v === 'chat' : st.chat, closeChat: () => this.setState({ chat: false }),
+      peopleOpen: st.people === null ? v === 'people' : st.people, closePeople: () => this.setState({ people: false }), stop: e => e.stopPropagation(),
+      waitName: names[8], admit: () => { this.setState({ admitted: true }); this.flash(t.tAdmitted(names[8].split(' ')[0])); }, muteAll: () => { this.setState({ muted: true }); this.flash(t.tMuted); },
+      confirmEnd: st.confirm || v === 'confirm', cancelEnd: () => this.setState({ confirm: false }),
+      sheetAlign: desktop ? 'center' : 'flex-end', sheetPad: desktop ? '24px' : '0', sheetRadius: desktop ? '20px' : '24px 24px 0 0',
+      attRows, attStats: stats, notify: st.notify, toggleNotify: () => this.setState(x => ({ notify: !x.notify })), notifyTrack: swN.track, notifyJustify: flip(swN.justify), notifyDetail: t.notifyDetail(absents),
+      saveAtt: () => { this.flash(t.tSaved); this.props.go && setTimeout(() => this.props.go('agenda'), 900); },
+      sumStats: t.sumStats.map(([nn, label]) => ({ n: nn, label })),
+      hasToast: !!st.toast, toast: st.toast, toastId: st.toastId
+    };
+  }
+}
+</script>
+</body>
+</html>
+
