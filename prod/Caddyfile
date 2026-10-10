@@ -1,0 +1,51 @@
+# Reverse proxy + HTTPS automatique (Let's Encrypt). DOMAIN et ACME_EMAIL viennent de l'environnement du conteneur.
+{
+	email {$ACME_EMAIL}
+}
+
+app.{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		request_body {
+			max_size 2MB    # JSON de l'API (leçon ≤ 256 Ko) ; les fichiers passent par files.<DOMAIN>
+		}
+		reverse_proxy backend:8080 {
+			flush_interval -1    # flux SSE des notifications
+		}
+	}
+
+	handle {
+		root * /srv/app
+		@nocache path / /index.html /ngsw-worker.js /ngsw.json /safety-worker.js /manifest.webmanifest
+		header @nocache Cache-Control "no-cache"
+		@hashed path_regexp \.[0-9A-Za-z]{8,}\.(js|css)$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=()"
+		-Server
+	}
+}
+
+auth.{$DOMAIN} {
+	reverse_proxy keycloak:8080
+}
+
+files.{$DOMAIN} {
+	# Host conservé tel quel : indispensable à la vérification des URL signées.
+	request_body {
+		max_size 600MB
+	}
+	reverse_proxy minio:9000
+}
+
+live.{$DOMAIN} {
+	reverse_proxy livekit:7880
+}

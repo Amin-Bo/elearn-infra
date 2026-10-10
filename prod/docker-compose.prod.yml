@@ -1,0 +1,208 @@
+# eLearn — déploiement de production (un seul serveur).
+# Guide complet : ../docs/DEPLOIEMENT-PRODUCTION.md
+#
+#   cd elearn-infra/prod
+#   cp .env.example .env && chmod 600 .env     # puis remplir toutes les valeurs
+#   python3 make-realm.py                       # génère realm/elearn-realm.json (secrets inclus)
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#
+# Les dépôts elearn-backend et elearn-frontend doivent être à côté de elearn-infra (../../).
+# Seuls Caddy (80, 443) et LiveKit (7881/tcp, 7882/udp) publient des ports : PostgreSQL, Keycloak,
+# MinIO et le backend ne sont joignables que par le réseau Docker interne.
+
+name: elearn-prod
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+services:
+  postgres:
+    <<: [*restart, *logging]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: elearn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+      POSTGRES_DB: elearn
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro   # crée la base keycloak au premier démarrage
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elearn -d elearn"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  keycloak:
+    <<: [*restart, *logging]
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?KC_BOOTSTRAP_ADMIN_PASSWORD manquant}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: elearn
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HOSTNAME: https://auth.${DOMAIN:?DOMAIN manquant}
+      KC_HTTP_ENABLED: "true"          # TLS terminé par Caddy
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./realm:/opt/keycloak/data/import:ro   # généré par make-realm.py ; importé seulement si le realm n'existe pas
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  minio:
+    <<: [*restart, *logging]
+    # Version figée (les images communautaires MinIO ne sont plus publiées régulièrement).
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:?STORAGE_ACCESS_KEY manquant}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:?STORAGE_SECRET_KEY manquant}
+      MINIO_API_CORS_ALLOW_ORIGIN: https://app.${DOMAIN}
+      MINIO_BROWSER: "off"             # pas de console web exposée
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  minio-init:
+    image: minio/mc@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-elearn}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mc alias set local http://minio:9000 "$$STORAGE_ACCESS_KEY" "$$STORAGE_SECRET_KEY" &&
+        mc mb --ignore-existing "local/$$STORAGE_BUCKET" &&
+        mc anonymous set none "local/$$STORAGE_BUCKET" &&
+        (mc ilm rule rm --all --force "local/$$STORAGE_BUCKET" || true) &&
+        mc ilm rule add --expire-days 1 --prefix uploads/ "local/$$STORAGE_BUCKET"
+    restart: "no"
+
+  livekit:
+    <<: [*restart, *logging]
+    image: livekit/livekit-server:v1.13.8
+    environment:
+      # Configuration complète passée par variable (évite un fichier contenant le secret).
+      LIVEKIT_CONFIG: |
+        port: 7880
+        bind_addresses: ["0.0.0.0"]
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: true
+        keys:
+          ${LIVEKIT_API_KEY:?LIVEKIT_API_KEY manquant}: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET manquant}
+        webhook:
+          api_key: ${LIVEKIT_API_KEY}
+          urls:
+            - http://backend:8080/api/live/webhooks/livekit
+        room:
+          auto_create: false
+          empty_timeout: 300
+          departure_timeout: 300
+        logging:
+          level: info
+    ports:
+      - "7881:7881"
+      - "7882:7882/udp"
+
+  backend:
+    <<: [*restart, *logging]
+    build: ../../elearn-backend
+    image: elearn-backend:prod
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/elearn
+      DB_USER: elearn
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KEYCLOAK_ISSUER: https://auth.${DOMAIN}/realms/elearn
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET:?KEYCLOAK_BACKEND_SECRET manquant}
+      FRONTEND_URL: https://app.${DOMAIN}
+      PUBLIC_API_URL: https://app.${DOMAIN}
+      MAIL_FROM: ${MAIL_FROM:?MAIL_FROM manquant}
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST manquant}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
+      LIVEKIT_URL: wss://live.${DOMAIN}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      # Adresse publique : les URL signées sont ouvertes par le navigateur.
+      STORAGE_ENDPOINT: https://files.${DOMAIN}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-elearn}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?VAPID_PUBLIC_KEY manquant}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY manquant}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:?VAPID_SUBJECT manquant}
+      TZ: Africa/Tunis
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
+
+  caddy:
+    <<: [*restart, *logging]
+    build:
+      context: ../../elearn-frontend
+      args:
+        APP_ORIGIN: https://app.${DOMAIN}
+        AUTH_ORIGIN: https://auth.${DOMAIN}
+    image: elearn-frontend:prod
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      default:
+        # Le backend joint auth.<DOMAIN> (jetons) et files.<DOMAIN> (stockage) par Caddy à l'intérieur du réseau Docker :
+        # pas de dépendance au « NAT loopback » de la box ou du fournisseur.
+        aliases:
+          - app.${DOMAIN}
+          - auth.${DOMAIN}
+          - files.${DOMAIN}
+          - live.${DOMAIN}
+    depends_on:
+      - backend
+      - keycloak
+      - minio
+      - livekit
+
+volumes:
+  pgdata:
+  miniodata:
+  caddy_data:
+  caddy_config:
