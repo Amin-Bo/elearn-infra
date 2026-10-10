@@ -1,17 +1,31 @@
 // Pré-sélection du rôle sur la page d'inscription : l'application ajoute ?role=TEACHER|STUDENT|PARENT à l'URL
 // d'autorisation. On coche la carte correspondante seulement si aucune ne l'est déjà (après une erreur de formulaire,
 // Keycloak ré-affiche la valeur soumise) ; une valeur inconnue est ignorée. La valeur est gardée pour l'onglet
-// (sessionStorage) : changer de langue avant de choisir ne la perd pas.
+// (sessionStorage) le temps d'un changement de langue.
 const KEY = "elearn.kcRole";
 const ROLES = ["TEACHER", "STUDENT", "PARENT"];
 
+// Le rôle mémorisé ne sert qu'une fois : il est effacé dès qu'il est utilisé, et aussi quand l'URL n'a pas de ?role
+// (page de connexion → « Créer un compte »), pour qu'une ancienne pré-sélection ne revienne pas.
 function wanted() {
   const fromUrl = new URLSearchParams(location.search).get("role");
+  const valid = fromUrl && ROLES.includes(fromUrl) ? fromUrl : null;
   try {
-    if (fromUrl && ROLES.includes(fromUrl)) sessionStorage.setItem(KEY, fromUrl);
-    return fromUrl && ROLES.includes(fromUrl) ? fromUrl : sessionStorage.getItem(KEY);
+    if (valid) {
+      sessionStorage.setItem(KEY, valid);
+      return valid;
+    }
+    const saved = sessionStorage.getItem(KEY);
+    // pas de ?role dans l'URL : la valeur mémorisée ne sert que pour un changement de langue (kc_locale dans l'URL),
+    // puis on l'efface ; toute autre arrivée (lien « Créer un compte » de la connexion…) repart de zéro.
+    if (saved && new URLSearchParams(location.search).has("kc_locale")) {
+      sessionStorage.removeItem(KEY);
+      return ROLES.includes(saved) ? saved : null;
+    }
+    sessionStorage.removeItem(KEY);
+    return null;
   } catch {
-    return fromUrl;
+    return valid;
   }
 }
 

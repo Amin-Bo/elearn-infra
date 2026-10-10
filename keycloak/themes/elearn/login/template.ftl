@@ -90,7 +90,10 @@
 </#macro>
 
 <#-- Bouton « Afficher / Masquer » d'un champ mot de passe (js/elearn.js). -->
-<#macro revealButton target>
-    <button type="button" class="el-reveal" aria-controls="${target}" data-el-reveal
-            data-label-show="${msg('elearnShow')}" data-label-hide="${msg('elearnHide')}">${msg('elearnShow')}</button>
+<#macro revealButton target confirm=false>
+    <#assign showKey = confirm?then('elearnShowConfirm', 'showPassword')>
+    <#assign hideKey = confirm?then('elearnHideConfirm', 'hidePassword')>
+    <button type="button" class="el-reveal" aria-controls="${target}" aria-pressed="false" aria-label="${msg(showKey)}" data-el-reveal
+            data-label-show="${msg('elearnShow')}" data-label-hide="${msg('elearnHide')}"
+            data-aria-show="${msg(showKey)}" data-aria-hide="${msg(hideKey)}">${msg('elearnShow')}</button>
 </#macro>

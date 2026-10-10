@@ -4,7 +4,7 @@
         <#if messageHeader??>${kcSanitize(msg("${messageHeader}"))?no_esc}<#else>${message.summary}</#if>
     <#elseif section = "form">
         <div id="kc-info-message" class="el-stack">
-            <p class="el-text">${message.summary}<#if requiredActions??><#list requiredActions>&nbsp;: <strong><#items as reqActionItem>${kcSanitize(msg("requiredAction.${reqActionItem}"))?no_esc}<#sep>, </#items></strong></#list></#if></p>
+            <p class="el-text">${message.summary}<#if requiredActions??><#list requiredActions>${msg("elearnColon")}<strong><#items as reqActionItem>${kcSanitize(msg("requiredAction.${reqActionItem}"))?no_esc}<#sep>, </#items></strong></#list></#if></p>
             <#if !skipLink??>
                 <#if pageRedirectUri?has_content>
                     <a class="el-btn el-btn--primary el-btn--block" href="${pageRedirectUri}">${msg("elearnBackToApp")}</a>

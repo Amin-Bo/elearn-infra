@@ -22,7 +22,7 @@
                 <div class="el-input-group" dir="ltr">
                     <input type="password" id="password-confirm" name="password-confirm" class="el-input" autocomplete="new-password"
                            <#if messagesPerField.existsError('password-confirm')>aria-invalid="true" aria-describedby="input-error-password-confirm"</#if>>
-                    <@layout.revealButton target="password-confirm"/>
+                    <@layout.revealButton target="password-confirm" confirm=true/>
                 </div>
                 <@layout.fieldError name="password-confirm"/>
             </div>

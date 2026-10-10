@@ -19,6 +19,35 @@ Ajouter les services de séance sur une infra déjà lancée : `docker compose u
 
 Réinitialiser complètement (realm réimporté) : `docker compose down -v && docker compose up -d`.
 
+## Thème de connexion « elearn »
+Les pages Keycloak (connexion, inscription avec choix du rôle, mot de passe oublié, vérification d'e-mail, OTP, erreurs)
+sont dans `keycloak/themes/elearn/login/` : gabarits FreeMarker dérivés du thème `base`, `resources/css/elearn.css`
+(jetons repris de `elearn-frontend/src/styles.css`), textes FR/AR dans `messages/`. Le dossier est monté dans le
+conteneur (`/opt/keycloak/themes`) ; en dev, `start-dev` désactive le cache : recharger la page suffit.
+
+Le realm (`keycloak/realm/elearn-realm.json`) déclare `loginTheme: elearn`, le profil utilisateur (attribut `role` :
+TEACHER, STUDENT ou PARENT, demandé à l'inscription, jamais aux comptes créés par l'API admin) et le mapper
+`desired_role` du client `elearn-frontend` (claim de l'ID token et du jeton d'accès, simple pré-sélection : le rôle réel
+est attribué par le backend à l'onboarding).
+
+**Instance déjà lancée** (le realm n'est importé qu'à la création de la base) — au choix :
+1. *Réinitialisation* (efface les comptes de dev ; demander l'accord avant) : `docker compose down -v && docker compose up -d`.
+2. *Réglages à la main* :
+   - monter le thème : `docker compose up -d keycloak` recrée le conteneur avec le nouveau volume (accord nécessaire :
+     Keycloak redémarre) ;
+   - console http://localhost:8180/admin → realm **elearn** → *Realm settings* → *Themes* → *Login theme* : `elearn` ;
+   - *Realm settings* → *User profile* → *Create attribute* : *Attribute [Name]* `role`, *Display name*
+     `${profile.attributes.role}`, *Required field* activé avec *Required for* = *Only users* et *Required when* =
+     *Always*, *Who can edit* et *Who can view* : *User* et *Admin*, validateur `options` (`TEACHER`, `STUDENT`,
+     `PARENT`), annotations `inputType` = `select-radiobuttons` et `inputOptionLabelsI18nPrefix` = `elearnRole` ;
+   - *Clients* → `elearn-frontend` → *Settings* → *Home URL* : `http://localhost:4200/` ;
+   - *Clients* → `elearn-frontend` → *Client scopes* → `elearn-frontend-dedicated` → *Configure a new mapper* →
+     *User Attribute* : nom `desired_role`, *User Attribute* `role`, *Token Claim Name* `desired_role`, type `String`,
+     ID token, access token et userinfo activés.
+
+Les comptes existants n'ont pas d'attribut `role` : ils ne sont pas bloqués (l'action « Verify Profile » est désactivée)
+et l'application leur propose l'écran de choix du rôle.
+
 Les specs et plans sont dans `docs/superpowers/`.
 
 ## Lancer toute la plateforme

@@ -444,6 +444,17 @@ Copie `elearn-infra/keycloak/realm/elearn-realm.json` vers `elearn-infra/prod/re
 
 `verifyEmail: true` et les actions `VERIFY_EMAIL` / `UPDATE_PASSWORD` sont déjà en place dans le realm.
 
+`make-realm.py` reprend aussi du realm de dev le thème de connexion (`loginTheme: elearn`), les langues FR/AR, le profil
+utilisateur (attribut `role` demandé à l'inscription) et le mapper `desired_role` ; il règle la *Home URL* du client
+`elearn-frontend` sur `https://app.exemple.tn/` (bouton « Retour à l'application » des pages Keycloak) et s'arrête si
+l'un de ces éléments manque dans le realm source.
+
+**Thème de connexion.** `docker-compose.prod.yml` monte `../keycloak/themes` dans `/opt/keycloak/themes` (lecture
+seule) : les dépôts doivent garder leur disposition (`elearn-infra/keycloak/themes/elearn`). En production, Keycloak met
+le thème en cache : après une mise à jour du thème, `docker compose -f docker-compose.prod.yml --env-file .env up -d
+--force-recreate keycloak`. Realm de production déjà créé avant ce thème : appliquer les réglages « à la main » du
+`README.md` d'`elearn-infra` (thème, attribut `role`, mapper, Home URL) dans `https://auth.exemple.tn/admin`.
+
 ### 8.2 Premier démarrage
 
 Le realm n'est importé **qu'au premier démarrage** (s'il n'existe pas déjà dans la base). Toute modification ultérieure se fait dans la console : `https://auth.exemple.tn/admin` (utilisateur `admin`, mot de passe `KC_BOOTSTRAP_ADMIN_PASSWORD`).

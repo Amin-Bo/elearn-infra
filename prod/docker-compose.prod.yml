@@ -56,6 +56,7 @@ services:
       KC_HEALTH_ENABLED: "true"
     volumes:
       - ./realm:/opt/keycloak/data/import:ro   # généré par make-realm.py ; importé seulement si le realm n'existe pas
+      - ../keycloak/themes:/opt/keycloak/themes:ro   # thème de connexion « elearn » (pages de connexion et d'inscription)
     depends_on:
       postgres:
         condition: service_healthy

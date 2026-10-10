@@ -19,13 +19,13 @@
                 <li>
                     <p>${msg("loginTotpManualStep3")}</p>
                     <ul class="el-apps">
-                        <li id="kc-totp-type">${msg("loginTotpType")} : ${msg("loginTotp." + totp.policy.type)}</li>
-                        <li id="kc-totp-algorithm">${msg("loginTotpAlgorithm")} : <bdi dir="ltr">${totp.policy.getAlgorithmKey()}</bdi></li>
-                        <li id="kc-totp-digits">${msg("loginTotpDigits")} : <bdi dir="ltr">${totp.policy.digits}</bdi></li>
+                        <li id="kc-totp-type">${msg("loginTotpType")}${msg("elearnColon")}${msg("loginTotp." + totp.policy.type)}</li>
+                        <li id="kc-totp-algorithm">${msg("loginTotpAlgorithm")}${msg("elearnColon")}<bdi dir="ltr">${totp.policy.getAlgorithmKey()}</bdi></li>
+                        <li id="kc-totp-digits">${msg("loginTotpDigits")}${msg("elearnColon")}<bdi dir="ltr">${totp.policy.digits}</bdi></li>
                         <#if totp.policy.type = "totp">
-                            <li id="kc-totp-period">${msg("loginTotpInterval")} : <bdi dir="ltr">${totp.policy.period}</bdi></li>
+                            <li id="kc-totp-period">${msg("loginTotpInterval")}${msg("elearnColon")}<bdi dir="ltr">${totp.policy.period}</bdi></li>
                         <#elseif totp.policy.type = "hotp">
-                            <li id="kc-totp-counter">${msg("loginTotpCounter")} : <bdi dir="ltr">${totp.policy.initialCounter}</bdi></li>
+                            <li id="kc-totp-counter">${msg("loginTotpCounter")}${msg("elearnColon")}<bdi dir="ltr">${totp.policy.initialCounter}</bdi></li>
                         </#if>
                     </ul>
                 </li>

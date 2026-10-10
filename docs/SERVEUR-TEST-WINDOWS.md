@@ -150,6 +150,10 @@ docker run --rm -v "${PWD}:/infra" -w /infra/prod python:3.12-alpine python make
 
 Résultat attendu : `Realm de production écrit : /infra/prod/realm/elearn-realm.json`.
 
+Le thème de connexion eLearn (`elearn-infra\keycloak\themes\elearn`) est monté par `docker-compose.prod.yml` : garder
+les trois dossiers côte à côte (§4) suffit. Avec le moteur Hyper-V de Docker Desktop (pas WSL 2), vérifier que
+`C:\elearn` est partagé (Settings → Resources → File sharing), sinon Keycloak affiche le thème par défaut.
+
 ---
 
 ## 7. Lancer

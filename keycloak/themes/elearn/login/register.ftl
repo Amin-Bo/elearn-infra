@@ -33,7 +33,8 @@
                     <input type="radio" class="el-role__input" id="role-${option}" name="role" value="${option}"
                            <#if attribute.values?seq_contains(option)>checked</#if>
                            <#if messagesPerField.existsError('role')>aria-invalid="true"</#if>
-                           <#if option == 'STUDENT'>aria-describedby="role-student-note"</#if>>
+                           <#assign describedBy = (messagesPerField.existsError('role')?then('input-error-role', '') + (option == 'STUDENT')?then(' role-student-note', ''))?trim>
+                           <#if describedBy?has_content>aria-describedby="${describedBy}"</#if>>
                     <label class="el-role__card el-role__card--${option?lower_case}" for="role-${option}">
                         <span class="el-role__icon" aria-hidden="true">
                             <#if option == 'TEACHER'>
@@ -104,7 +105,7 @@
                     <div class="el-input-group" dir="ltr">
                         <input type="password" id="password-confirm" class="el-input" name="password-confirm" autocomplete="new-password" aria-required="true"
                                <#if messagesPerField.existsError('password-confirm')>aria-invalid="true" aria-describedby="input-error-password-confirm"</#if>>
-                        <@layout.revealButton target="password-confirm"/>
+                        <@layout.revealButton target="password-confirm" confirm=true/>
                     </div>
                     <@layout.fieldError name="password-confirm"/>
                 </div>
