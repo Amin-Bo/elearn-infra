@@ -1,0 +1,260 @@
+/*
+ * Thème de connexion eLearn. Jetons repris de elearn-frontend/src/styles.css (@theme) : garder les deux synchronisés.
+ * Utilitaires logiques uniquement (margin-inline, padding-inline, inset-inline, text-align: start) : RTL sans règle dédiée.
+ * Police : celles de l'application viennent de Google Fonts (CDN) ; ici, pile système (aucune ressource externe).
+ */
+:root {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
+  --color-paper: #F4F2EE;
+  --color-paper-2: #FBFAF7;
+  --color-canvas: #ECEAE6;
+  --color-surface: #FFFFFF;
+  --color-line-strong: #CFCAC1;
+  --color-line-soft: #E3DED6;
+  --color-line-hover: #A9A39A;
+  --color-ink: #202024;
+  --color-ink-hover: #38383E;
+  --color-ink-2: #4E4D52;
+  --color-ink-3: #68676C;
+  --color-primary: #19779E;
+  --color-primary-strong: #104059;
+  --color-primary-soft: #D6EEF8;
+  --color-primary-tint: #E7EFF3;
+  --color-success-ink: #1F5A3A;
+  --color-success-soft: #E3F3E7;
+  --color-warning-ink: #6B4E0E;
+  --color-warning-tint: #FBF5E4;
+  --color-warning-line: #E0CA90;
+  --color-danger: #A8383B;
+  --color-danger-soft: #FDE8E8;
+  --color-brand-dot: #DA6A6C;
+  --color-teacher-bg: #D6EEF8; --color-teacher-fg: #104059;
+  --color-parent-bg: #FFE2E2;  --color-parent-fg: #6D191C;
+  --color-student-bg: #C0ECC9; --color-student-fg: #254A38;
+  --text-h1: 26px;
+  --text-body: 16px;
+  --text-small: 14px;
+  --text-caption: 13px;
+  --radius-field: 12px;
+  --radius-tile: 14px;
+  --radius-card: 18px;
+  --shadow-card: 0 8px 24px rgb(32 32 36 / .07);
+  --shadow-field: inset 0 0 0 1px var(--color-line-strong);
+  --ease-soft: cubic-bezier(.2, .8, .2, 1);
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body.el-body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+[lang="ar"] body.el-body { line-height: 1.6; letter-spacing: 0; }
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+p { margin: 0; }
+bdi { unicode-bidi: isolate; }
+
+/* Mise en page : carte centrée, pleine largeur sous 480 px */
+.el-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding-block: 16px 24px;
+  padding-inline: 16px;
+}
+.el-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+}
+.el-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-ink);
+}
+.el-logo__dot { width: 12px; height: 12px; border-radius: 999px; background: var(--color-brand-dot); }
+.el-lang { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--color-canvas); }
+.el-lang__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  color: var(--color-ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+.el-lang__link[aria-current="true"] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px rgb(32 32 36 / .12); }
+.el-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+@media (max-width: 479px) {
+  .el-page { padding-inline: 0; padding-block-start: 12px; }
+  .el-top { padding-inline: 16px; }
+  .el-card { border-radius: 0; box-shadow: none; padding: 20px 16px 28px; flex: 1; }
+}
+.el-title { margin: 0; font-size: var(--text-h1); line-height: 1.15; font-weight: 700; }
+.el-footer { color: var(--color-ink-3); font-size: var(--text-caption); text-align: center; }
+.el-required-note, .el-muted { color: var(--color-ink-3); font-size: var(--text-small); }
+.el-text { color: var(--color-ink-2); }
+.el-strong { font-weight: 700; color: var(--color-ink); }
+.el-stack { display: flex; flex-direction: column; gap: 16px; }
+.el-hero { font-size: 48px; line-height: 1; text-align: center; }
+.el-info { padding-block-start: 16px; border-block-start: 1px solid var(--color-line-soft); color: var(--color-ink-2); text-align: center; }
+.el-attempted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-field); background: var(--color-paper); font-weight: 600; }
+
+/* Formulaires */
+.el-form { display: flex; flex-direction: column; gap: 18px; }
+.el-row { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 420px) { .el-row { grid-template-columns: 1fr 1fr; } }
+.el-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.el-label { font-size: 15px; font-weight: 600; color: var(--color-ink); padding: 0; }
+.el-req { color: var(--color-danger); }
+.el-input {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-field);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: start;
+}
+.el-input:hover { box-shadow: inset 0 0 0 1px var(--color-line-hover); }
+.el-input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--color-primary); }
+.el-input:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.el-input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--color-danger); }
+.el-input:disabled { background: var(--color-paper); color: var(--color-ink-3); }
+.el-input--code { font-size: 22px; letter-spacing: .2em; text-align: center; }
+.el-input-group { position: relative; display: flex; }
+.el-input-group .el-input { padding-inline-end: 104px; }
+.el-reveal {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-end: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-primary-strong);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+.el-reveal:hover { background: var(--color-primary-tint); }
+.el-hint { color: var(--color-ink-3); font-size: var(--text-caption); }
+.el-error { color: var(--color-danger); font-size: var(--text-caption); font-weight: 600; }
+.el-options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.el-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.el-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+.el-actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* Choix génériques (gabarits de base : boutons radio / cases du profil) */
+.el-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.el-choice__input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+
+/* Liens et boutons : une seule action noire par écran (bouton principal du formulaire) */
+.el-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.el-link-button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-primary); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.el-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline: 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s var(--ease-soft), box-shadow .15s var(--ease-soft);
+}
+.el-btn--lg { min-height: 56px; font-size: 17px; }
+.el-btn--block { width: 100%; }
+.el-btn--primary { background: var(--color-ink); color: #FFFFFF; }
+.el-btn--primary:hover { background: var(--color-ink-hover); }
+.el-btn--secondary { background: var(--color-surface); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.el-btn--secondary:hover { background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-line-hover); }
+.el-btn:disabled { background: var(--color-line-soft); color: var(--color-ink-3); box-shadow: none; cursor: default; }
+
+/* Messages */
+.el-alert { padding: 12px 14px; border-radius: var(--radius-tile); font-weight: 600; }
+.el-alert--error { background: var(--color-danger-soft); color: var(--color-danger); }
+.el-alert--warning { background: var(--color-warning-tint); color: var(--color-warning-ink); box-shadow: inset 0 0 0 1px var(--color-warning-line); }
+.el-alert--success { background: var(--color-success-soft); color: var(--color-success-ink); }
+.el-alert--info { background: var(--color-primary-tint); color: var(--color-primary-strong); }
+
+/* Cartes de rôle (inscription) */
+.el-roles { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.el-roles__list { display: flex; flex-direction: column; gap: 10px; }
+.el-role { position: relative; }
+.el-role__input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.el-role__card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-line-soft);
+  cursor: pointer;
+  text-align: start;
+  transition: box-shadow .15s var(--ease-soft);
+}
+.el-role__card:hover { box-shadow: inset 0 0 0 2px var(--color-line-hover); }
+.el-role__input:checked + .el-role__card { box-shadow: inset 0 0 0 2px var(--color-primary); background: var(--color-paper-2); }
+.el-role__input:focus-visible + .el-role__card { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.el-role__input[aria-invalid="true"] + .el-role__card { box-shadow: inset 0 0 0 2px var(--color-danger); }
+.el-role__icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-tile); }
+.el-role__card--teacher .el-role__icon { background: var(--color-teacher-bg); color: var(--color-teacher-fg); }
+.el-role__card--parent .el-role__icon { background: var(--color-parent-bg); color: var(--color-parent-fg); }
+.el-role__card--student .el-role__icon { background: var(--color-student-bg); color: var(--color-student-fg); }
+.el-role__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.el-role__title { font-size: 18px; font-weight: 700; }
+.el-role__desc { color: var(--color-ink-2); font-size: var(--text-small); }
+.el-role__input:checked + .el-role__card .el-role__title::after { content: " ✓"; color: var(--color-primary); }
+.el-role__note { margin-block-start: 6px; padding-inline: 4px; color: var(--color-ink-2); font-size: var(--text-caption); }
+
+/* OTP */
+.el-steps { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 12px; color: var(--color-ink-2); }
+.el-apps { margin: 6px 0 0; padding-inline-start: 18px; }
+.el-qr { display: block; margin-block: 8px; border-radius: var(--radius-tile); box-shadow: inset 0 0 0 1px var(--color-line-soft); }
+.el-secret { display: inline-block; padding: 8px 12px; border-radius: var(--radius-field); background: var(--color-paper); font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; word-break: break-all; }
+
+/* Groupes d'attributs (gabarits de base) */
+.el-group-title { font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
