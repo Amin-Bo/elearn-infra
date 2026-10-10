@@ -154,6 +154,15 @@ Résultat attendu : `Realm de production écrit : /infra/prod/realm/elearn-realm
 
 ## 7. Lancer
 
+**D'abord, charger les images MinIO.** MinIO ne publie plus ses images sur Docker Hub (`pull access denied`). Copie le fichier `elearn-minio-images.tar.gz` (fourni à part, 74 Mo) dans `C:\elearn\`, puis :
+
+```powershell
+docker load -i C:\elearn\elearn-minio-images.tar.gz
+docker images minio/*    # doit lister minio/minio:RELEASE.2025-09-07T16-13-09Z et minio/mc:RELEASE.2025-08-13T08-35-41Z
+```
+
+Le compose utilise `pull_policy: never` pour ces deux images : il ne cherchera pas à les télécharger.
+
 ```powershell
 cd C:\elearn\elearn-infra\prod
 docker compose -f docker-compose.prod.yml --env-file .env up -d --build
