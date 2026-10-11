@@ -14,7 +14,6 @@ document.querySelectorAll("[data-el-reveal]").forEach((button) => {
     field.type = show ? "text" : "password";
     button.textContent = show ? button.dataset.labelHide : button.dataset.labelShow;
     button.setAttribute("aria-label", show ? button.dataset.ariaHide : button.dataset.ariaShow);
-    button.setAttribute("aria-pressed", String(show));
   });
 });
 

@@ -5,7 +5,7 @@
 const KEY = "elearn.kcRole";
 const ROLES = ["TEACHER", "STUDENT", "PARENT"];
 
-// Le rôle mémorisé ne sert qu'une fois : il est effacé dès qu'il est utilisé, et aussi quand l'URL n'a pas de ?role
+// Le rôle mémorisé survit aux changements de langue (kc_locale) ; il est effacé quand l'URL n'a pas de ?role
 // (page de connexion → « Créer un compte »), pour qu'une ancienne pré-sélection ne revienne pas.
 function wanted() {
   const fromUrl = new URLSearchParams(location.search).get("role");
@@ -16,10 +16,10 @@ function wanted() {
       return valid;
     }
     const saved = sessionStorage.getItem(KEY);
-    // pas de ?role dans l'URL : la valeur mémorisée ne sert que pour un changement de langue (kc_locale dans l'URL),
-    // puis on l'efface ; toute autre arrivée (lien « Créer un compte » de la connexion…) repart de zéro.
+    // pas de ?role dans l'URL : la valeur mémorisée ne sert que pour un changement de langue (kc_locale dans l'URL) et
+    // reste donc en place pour les changements suivants ; toute autre arrivée (lien « Créer un compte » de la
+    // connexion…) l'efface et repart de zéro.
     if (saved && new URLSearchParams(location.search).has("kc_locale")) {
-      sessionStorage.removeItem(KEY);
       return ROLES.includes(saved) ? saved : null;
     }
     sessionStorage.removeItem(KEY);

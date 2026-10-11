@@ -25,7 +25,7 @@
     <#else>
         <#assign roleOptions = []>
     </#if>
-    <fieldset class="el-roles" <#if messagesPerField.existsError('role')>aria-describedby="input-error-role"</#if>>
+    <fieldset class="el-roles">
         <legend class="el-label">${msg("elearnRoleLegend")} <span class="el-req" aria-hidden="true">*</span></legend>
         <div class="el-roles__list">
             <#list roleOptions as option>
