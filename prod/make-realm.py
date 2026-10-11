@@ -31,8 +31,11 @@ def main():
     if not env_file.exists():
         sys.exit("prod/.env introuvable : copie .env.example en .env et remplis-le.")
     env = load_env(env_file)
-    required = ["DOMAIN", "KEYCLOAK_BACKEND_SECRET", "SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME",
-                "SMTP_PASSWORD", "MAIL_FROM"]
+    # SMTP_HOST=mailpit : phase de test, e-mails capturés (docker-compose.mailpit.yml), sans authentification.
+    mailpit = env.get("SMTP_HOST") == "mailpit"
+    required = ["DOMAIN", "KEYCLOAK_BACKEND_SECRET", "SMTP_HOST", "SMTP_PORT", "MAIL_FROM"]
+    if not mailpit:
+        required += ["SMTP_USERNAME", "SMTP_PASSWORD"]
     missing = [k for k in required if not env.get(k)]
     if missing:
         sys.exit("Valeurs manquantes dans .env : " + ", ".join(missing))
@@ -46,11 +49,12 @@ def main():
         "port": env["SMTP_PORT"],
         "from": env["MAIL_FROM"],
         "fromDisplayName": env.get("MAIL_FROM_NAME", "eLearn"),
-        "auth": "true",
-        "starttls": "true",
-        "user": env["SMTP_USERNAME"],
-        "password": env["SMTP_PASSWORD"],
+        "auth": "false" if mailpit else "true",
+        "starttls": "false" if mailpit else "true",
     }
+    if not mailpit:
+        realm["smtpServer"]["user"] = env["SMTP_USERNAME"]
+        realm["smtpServer"]["password"] = env["SMTP_PASSWORD"]
 
     found = set()
     for client in realm.get("clients", []):
