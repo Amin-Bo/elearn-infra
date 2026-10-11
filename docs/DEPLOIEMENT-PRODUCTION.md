@@ -438,6 +438,7 @@ Copie `elearn-infra/keycloak/realm/elearn-realm.json` vers `elearn-infra/prod/re
 | client `elearn-frontend` → `redirectUris` | `http://localhost:4200/*` | `https://app.exemple.tn/*` |
 | client `elearn-frontend` → `webOrigins` | `http://localhost:4200` | `https://app.exemple.tn` |
 | client `elearn-frontend` → `attributes."post.logout.redirect.uris"` | `http://localhost:4200/*` | `https://app.exemple.tn/*` |
+| client `elearn-frontend` → `baseUrl` (*Home URL*) | `http://localhost:4200/` | `https://app.exemple.tn/` |
 | client `elearn-backend` → `secret` | `dev-backend-secret` | secret §5 |
 | `smtpServer` | Mailpit | `{"host":"smtp-relay.brevo.com","port":"587","from":"no-reply@exemple.tn","fromDisplayName":"eLearn","auth":"true","starttls":"true","user":"<identifiant>","password":"<clé SMTP>"}` |
 | utilisateur `admin` → `credentials` | `Admin123!` | supprime le bloc `credentials` : tu définiras le mot de passe à la main (§8.3) |
@@ -453,7 +454,8 @@ l'un de ces éléments manque dans le realm source.
 seule) : les dépôts doivent garder leur disposition (`elearn-infra/keycloak/themes/elearn`). En production, Keycloak met
 le thème en cache : après une mise à jour du thème, `docker compose -f docker-compose.prod.yml --env-file .env up -d
 --force-recreate keycloak`. Realm de production déjà créé avant ce thème : appliquer les réglages « à la main » du
-`README.md` d'`elearn-infra` (thème, attribut `role`, mapper, Home URL) dans `https://auth.exemple.tn/admin`.
+`README.md` d'`elearn-infra` (thème, attribut `role`, mapper, Home URL) dans `https://auth.exemple.tn/admin`, en
+saisissant comme *Home URL* `https://app.exemple.tn/` (et non `http://localhost:4200/` du README).
 
 ### 8.2 Premier démarrage
 
