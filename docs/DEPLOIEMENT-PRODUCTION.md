@@ -103,6 +103,11 @@ apt install -y unattended-upgrades && dpkg-reconfigure -plow unattended-upgrades
 
 ## 5. Générer les secrets
 
+**Le plus simple :** sur le serveur, `cd elearn-infra/prod && ./generate-env.sh <IP-ou-domaine> <e-mail> [--mailpit]`
+crée `prod/.env` avec toutes les valeurs ci-dessous (formats respectés, fichier en `chmod 600`, refus d'écraser un `.env`
+existant). Avec une IP, `DOMAIN` devient `<IP>.sslip.io`. Sans `--mailpit`, il reste à remplir `SMTP_USERNAME` et
+`SMTP_PASSWORD`. Le tableau suivant détaille ce que le script génère.
+
 Génère chaque valeur **une seule fois**, garde-les dans un gestionnaire de mots de passe (Bitwarden, 1Password, KeePass) et dans le fichier `.env` du serveur (§7). **Ne les commite jamais.**
 
 | Secret | Commande | Utilisé par |
