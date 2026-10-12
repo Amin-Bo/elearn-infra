@@ -49,3 +49,13 @@ files.{$DOMAIN} {
 live.{$DOMAIN} {
 	reverse_proxy livekit:7880
 }
+
+# Mailpit (e-mails capturés, phase de test) : authentification par Mailpit lui-même (MAILPIT_UI_AUTH).
+mailpit.{$DOMAIN} {
+	reverse_proxy mailpit:8025
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

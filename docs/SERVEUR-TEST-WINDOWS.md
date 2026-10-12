@@ -184,7 +184,7 @@ docker compose -f docker-compose.prod.yml --env-file .env pull
 docker compose -f docker-compose.prod.yml --env-file .env up -d
 ```
 
-Avec Mailpit (`--mailpit`), ajouter `-f docker-compose.mailpit.yml` aux deux commandes. Le premier lancement télécharge les images depuis Docker Hub (quelques minutes). Suivre :
+Avec Mailpit (`--mailpit`), les e-mails sont lisibles sur `https://mailpit.<DOMAIN>` (identifiants : `MAILPIT_UI_AUTH` du `.env`). Le premier lancement télécharge les images depuis Docker Hub (quelques minutes). Suivre :
 
 ```powershell
 docker compose -f docker-compose.prod.yml ps

@@ -119,6 +119,17 @@ services:
     ports:
       - "127.0.0.1:3909:3909"
 
+  # Phase de test sans fournisseur SMTP : e-mails capturés (SMTP_HOST=mailpit, SMTP_PORT=1025, SMTP_AUTH=false), aucun ne part.
+  # Interface : https://mailpit.<DOMAIN> (entrée DNS A « mailpit »), mot de passe MAILPIT_UI_AUTH de .env (admin:motdepasse).
+  mailpit:
+    <<: [*restart, *logging]
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_MAX_MESSAGES: 5000
+      MP_UI_AUTH: ${MAILPIT_UI_AUTH:?MAILPIT_UI_AUTH manquant (admin:motdepasse)}
+    ports:
+      - "127.0.0.1:8025:8025"   # tunnel SSH ; l'accès public passe par Caddy
+
   livekit:
     <<: [*restart, *logging]
     image: livekit/livekit-server:v1.13.8
@@ -165,9 +176,10 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SPRING_MAIL_USERNAME: ${SMTP_USERNAME}
       SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD}
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
+      # false avec Mailpit (SMTP_HOST=mailpit) : ni authentification ni TLS
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_AUTH:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: ${SMTP_AUTH:-true}
       LIVEKIT_URL: wss://live.${DOMAIN}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
@@ -214,6 +226,7 @@ services:
           - files.${DOMAIN}
           - live.${DOMAIN}
     depends_on:
+      - mailpit
       - backend
       - keycloak
       - garage

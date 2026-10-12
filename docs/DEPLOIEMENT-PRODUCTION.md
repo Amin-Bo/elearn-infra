@@ -340,7 +340,7 @@ docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs -f backend   # attendre "Started ElearnBackendApplication"
 ```
 
-Avec Mailpit (pas de fournisseur d'e-mails), ajouter `-f docker-compose.mailpit.yml` à chaque commande `docker compose` (`-f docker-compose.prod.yml -f docker-compose.mailpit.yml --env-file .env …`).
+Mailpit fait partie du compose (phase de test) : avec `--mailpit`, les e-mails sont capturés et lisibles sur `https://mailpit.<DOMAIN>` (entrée DNS A `mailpit` en plus des quatre autres), identifiants dans `MAILPIT_UI_AUTH` du `.env`. Passage à un vrai SMTP : `SMTP_HOST`/`SMTP_PORT`/`SMTP_USERNAME`/`SMTP_PASSWORD`, `SMTP_AUTH=true` dans `.env`, `up -d`, puis corriger le SMTP du realm dans la console Keycloak (Realm settings → Email).
 
 Le backend applique tout seul les migrations de base (Flyway) au démarrage.
 
@@ -374,7 +374,7 @@ docker compose -f docker-compose.prod.yml --env-file .env up -d
 
 **Retour arrière** : dans `.env`, mettre `APP_VERSION=sha-xxxxxxx` (étiquette de la version précédente sur Docker Hub), puis `up -d`. Remettre `latest` pour suivre à nouveau la dernière version.
 
-(Avec Mailpit, ajouter `-f docker-compose.mailpit.yml`. Après une mise à jour du dossier `elearn-infra` lui-même, recopie-le puis relance `up -d`.)
+(Après une mise à jour du dossier `elearn-infra` lui-même, recopie-le puis relance `up -d`.)
 
 ### Interface d'administration de Garage
 

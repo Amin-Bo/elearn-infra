@@ -6,7 +6,7 @@
 #   <IP-ou-domaine>  51.38.12.34 (→ DOMAIN=51.38.12.34.sslip.io, HTTPS sans acheter de domaine) ou exemple.tn
 #   <e-mail>         contact Let's Encrypt (alertes de certificat)
 #   <utilisateur-docker-hub>  compte où GitHub Actions publie elearn-backend et elearn-frontend
-#   --mailpit        pas encore de fournisseur d'e-mails : e-mails capturés par Mailpit (voir docker-compose.mailpit.yml)
+#   --mailpit        pas encore de fournisseur d'e-mails : e-mails capturés par Mailpit (service mailpit du compose)
 #
 # Sans --mailpit, il reste à remplir à la main SMTP_USERNAME et SMTP_PASSWORD (compte Brevo ou autre).
 # Prérequis : openssl et docker (clés VAPID, hash du mot de passe de l'interface Garage).
@@ -40,10 +40,11 @@ vapid_private=$(sed -E 's/.*"privateKey":"([^"]+)".*/\1/' <<<"$vapid")
 webui_password=$(hex 12)
 webui_auth=$(docker run --rm httpd:2.4.65-alpine htpasswd -nbBC 10 admin "$webui_password" | tr -d '\n')
 
+mailpit_password=$(hex 12)
 if [[ "$mailpit" == "--mailpit" ]]; then
-  smtp_host=mailpit; smtp_port=1025
+  smtp_host=mailpit; smtp_port=1025; smtp_auth=false
 else
-  smtp_host=smtp-relay.brevo.com; smtp_port=587
+  smtp_host=smtp-relay.brevo.com; smtp_port=587; smtp_auth=true
 fi
 
 umask 077
@@ -81,10 +82,13 @@ VAPID_SUBJECT=mailto:$email
 
 SMTP_HOST=$smtp_host
 SMTP_PORT=$smtp_port
+SMTP_AUTH=$smtp_auth
 SMTP_USERNAME=
 SMTP_PASSWORD=
 MAIL_FROM=no-reply@$domain
 MAIL_FROM_NAME=eLearn
+# Interface Mailpit (https://mailpit.<DOMAIN>) : utilisateur:mot de passe
+MAILPIT_UI_AUTH=admin:$mailpit_password
 EOF
 
 echo "prod/.env créé pour https://app.$domain"
@@ -95,3 +99,4 @@ if [[ "$mailpit" != "--mailpit" ]]; then
 else
   echo "Suite : python3 make-realm.py"
 fi
+echo "Interface Mailpit : https://mailpit.$domain  (admin / $mailpit_password, aussi dans .env : MAILPIT_UI_AUTH)"
