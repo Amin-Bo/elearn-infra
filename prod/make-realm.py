@@ -31,7 +31,7 @@ def main():
     if not env_file.exists():
         sys.exit("prod/.env introuvable : copie .env.example en .env et remplis-le.")
     env = load_env(env_file)
-    # SMTP_HOST=mailpit : phase de test, e-mails capturés (docker-compose.mailpit.yml), sans authentification.
+    # SMTP_HOST=mailpit : phase de test, e-mails capturés (service mailpit du compose), sans authentification.
     mailpit = env.get("SMTP_HOST") == "mailpit"
     required = ["DOMAIN", "KEYCLOAK_BACKEND_SECRET", "SMTP_HOST", "SMTP_PORT", "MAIL_FROM"]
     if not mailpit:
