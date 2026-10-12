@@ -1,14 +1,15 @@
-# eLearn — déploiement de production (un seul serveur).
-# Guide complet : ../docs/DEPLOIEMENT-PRODUCTION.md
+# eLearn — déploiement de production (un seul serveur). Aucun code sur le serveur : les images backend et frontend
+# sont construites par GitHub Actions et téléchargées depuis Docker Hub. Guide complet : ../docs/DEPLOIEMENT-PRODUCTION.md
 #
 #   cd elearn-infra/prod
-#   cp .env.example .env && chmod 600 .env     # puis remplir toutes les valeurs
-#   python3 make-realm.py                       # génère realm/elearn-realm.json (secrets inclus)
-#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#   ./generate-env.sh <IP-ou-domaine> <e-mail> <utilisateur-docker-hub> [--mailpit]   # crée .env (une seule fois)
+#   python3 make-realm.py                                                               # génère realm/elearn-realm.json
+#   docker compose -f docker-compose.prod.yml --env-file .env pull
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d
 #
-# Les dépôts elearn-backend et elearn-frontend doivent être à côté de elearn-infra (../../).
-# Seuls Caddy (80, 443) et LiveKit (7881/tcp, 7882/udp) publient des ports sur internet (garage-webui : 127.0.0.1 seulement) : PostgreSQL, Keycloak,
-# Garage et le backend ne sont joignables que par le réseau Docker interne.
+# Le serveur n'a besoin que du dossier elearn-infra (ce compose, Caddyfile, garage/, keycloak/realm et keycloak/themes).
+# Seuls Caddy (80, 443) et LiveKit (7881/tcp, 7882/udp) publient des ports sur internet (garage-webui : 127.0.0.1 seulement)
+# PostgreSQL, Keycloak, Garage et le backend ne sont joignables que par le réseau Docker interne.
 
 name: elearn-prod
 
@@ -148,8 +149,8 @@ services:
 
   backend:
     <<: [*restart, *logging]
-    build: ../../elearn-backend
-    image: elearn-backend:prod
+    # Image publiée par GitHub Actions (dépôt elearn-backend, push sur main). APP_VERSION : latest ou sha-xxxxxxx.
+    image: ${DOCKERHUB_USER:?DOCKERHUB_USER manquant}/elearn-backend:${APP_VERSION:-latest}
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/elearn
       DB_USER: elearn
@@ -190,12 +191,8 @@ services:
 
   caddy:
     <<: [*restart, *logging]
-    build:
-      context: ../../elearn-frontend
-      args:
-        APP_ORIGIN: https://app.${DOMAIN}
-        AUTH_ORIGIN: https://auth.${DOMAIN}
-    image: elearn-frontend:prod
+    # Image publiée par GitHub Actions (dépôt elearn-frontend) : frontend + Caddy, valable pour tout domaine.
+    image: ${DOCKERHUB_USER:?DOCKERHUB_USER manquant}/elearn-frontend:${APP_VERSION:-latest}
     environment:
       DOMAIN: ${DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant}

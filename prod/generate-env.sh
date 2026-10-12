@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Génère prod/.env avec tous les secrets (aléatoires, au bon format). À lancer UNE fois, sur le serveur.
 #
-#   ./generate-env.sh <IP-ou-domaine> <e-mail> [--mailpit]
+#   ./generate-env.sh <IP-ou-domaine> <e-mail> <utilisateur-docker-hub> [--mailpit]
 #
 #   <IP-ou-domaine>  51.38.12.34 (→ DOMAIN=51.38.12.34.sslip.io, HTTPS sans acheter de domaine) ou exemple.tn
 #   <e-mail>         contact Let's Encrypt (alertes de certificat)
+#   <utilisateur-docker-hub>  compte où GitHub Actions publie elearn-backend et elearn-frontend
 #   --mailpit        pas encore de fournisseur d'e-mails : e-mails capturés par Mailpit (voir docker-compose.mailpit.yml)
 #
 # Sans --mailpit, il reste à remplir à la main SMTP_USERNAME et SMTP_PASSWORD (compte Brevo ou autre).
@@ -12,8 +13,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [[ $# -lt 2 ]]; then
-  sed -n '4,10p' "$0" | sed 's/^# \{0,1\}//'
+if [[ $# -lt 3 ]]; then
+  sed -n '4,11p' "$0" | sed 's/^# \{0,1\}//'
   exit 1
 fi
 if [[ -e .env ]]; then
@@ -21,7 +22,7 @@ if [[ -e .env ]]; then
   exit 1
 fi
 
-host="$1"; email="$2"; mailpit="${3:-}"
+host="$1"; email="$2"; dockerhub_user="$3"; mailpit="${4:-}"
 if [[ "$host" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   domain="$host.sslip.io"
 else
@@ -50,6 +51,9 @@ cat > .env <<EOF
 # Généré par generate-env.sh le $(date +%F). NE JAMAIS COMMITER. Garder une copie hors du serveur (gestionnaire de mots de passe).
 # Ne plus changer après le premier démarrage : POSTGRES_PASSWORD, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY, GARAGE_RPC_SECRET,
 # VAPID_* (sinon : base inaccessible, fichiers inaccessibles, abonnements push perdus).
+
+DOCKERHUB_USER=$dockerhub_user
+APP_VERSION=latest
 
 DOMAIN=$domain
 ACME_EMAIL=$email

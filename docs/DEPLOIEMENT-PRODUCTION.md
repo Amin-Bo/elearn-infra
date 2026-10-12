@@ -1,8 +1,10 @@
 # Mettre eLearn en production — guide pas à pas
 
-> **État au 2026-10-10.** Les fichiers de déploiement existent : `elearn-infra/prod/` (`docker-compose.prod.yml`, `Caddyfile`, `.env.example`, `make-realm.py`) et un `Dockerfile` dans `elearn-backend` et `elearn-frontend`. **Ils font foi** : les extraits des §6.2 à §6.6 ci-dessous sont l'ancienne version de travail, garde-les seulement comme explication. Configuration validée par `docker compose config` ; jamais encore déployée sur un vrai serveur. Le script de sauvegarde (§10) reste un modèle. Ne lance pas de vrais utilisateurs avant d'avoir coché la check-list finale (§11).
+> **État au 2026-10-10.** Les fichiers de déploiement existent : `elearn-infra/prod/` (`docker-compose.prod.yml`, `Caddyfile`, `.env.example`, `generate-env.sh`, `make-realm.py`) et un `Dockerfile` ainsi qu'un workflow GitHub Actions (`.github/workflows/docker.yml`) dans `elearn-backend` et `elearn-frontend`. **Ils font foi** : les descriptions des §6.2 à §6.6 ci-dessous ne sont que des explications. Configuration validée par `docker compose config` ; jamais encore déployée sur un vrai serveur. Le script de sauvegarde (§10) reste un modèle. Ne lance pas de vrais utilisateurs avant d'avoir coché la check-list finale (§11).
 
-**Démarrage rapide :** `cd elearn-infra/prod && cp .env.example .env && chmod 600 .env` → remplir `.env` → `python3 make-realm.py` → `docker compose -f docker-compose.prod.yml --env-file .env up -d --build`. Le frontend reçoit les adresses de production au build (aucune modification manuelle de `environment.ts` nécessaire, §6.1 obsolète).
+**Principe :** le serveur ne reçoit **pas** le code. GitHub Actions construit les images backend et frontend et les publie sur Docker Hub ; le serveur n'a besoin que du dossier `elearn-infra` et télécharge les images.
+
+**Démarrage rapide :** publier les images (§3 bis) → sur le serveur : `cd elearn-infra/prod && ./generate-env.sh <IP-ou-domaine> <e-mail> <utilisateur-docker-hub> [--mailpit]` → `python3 make-realm.py` → `docker compose -f docker-compose.prod.yml --env-file .env pull` → `docker compose -f docker-compose.prod.yml --env-file .env up -d`. L'image frontend est indépendante du domaine (§6.1).
 
 Dans tout le guide, remplace `exemple.tn` par ton domaine.
 
@@ -33,6 +35,8 @@ Dans tout le guide, remplace `exemple.tn` par ton domaine.
 | `https://files.exemple.tn` | envoi / lecture des fichiers (URL signées) | `garage:3900` |
 | `wss://live.exemple.tn` | visio (signalisation) | `livekit:7880` |
 
+Les images `backend` et `frontend` viennent de Docker Hub (publiées par GitHub Actions, §3 bis) ; les autres services utilisent des images publiques à version figée.
+
 Servir le frontend et l'API sous **le même domaine** évite les problèmes de CORS et simplifie les cookies, le service worker et le flux calendrier.
 
 ---
@@ -44,6 +48,7 @@ Servir le frontend et l'API sous **le même domaine** évite les problèmes de C
 | **Un serveur (VPS)** | héberger toute la plateforme | Hetzner Cloud (https://www.hetzner.com/cloud), OVHcloud (https://www.ovhcloud.com/fr/vps/), Contabo, DigitalOcean | 10–25 €/mois |
 | **Un nom de domaine** | adresses publiques + certificats HTTPS | `.tn` via un registrar agréé ATI (https://www.registre.tn) ; `.com` via OVH, Namecheap, Cloudflare | 10–40 €/an |
 | **Un fournisseur d'e-mails (SMTP)** | invitations, consentement parental, vérification d'e-mail, mot de passe oublié | Brevo (https://www.brevo.com, offre gratuite 300 e-mails/jour), Mailjet, Amazon SES | 0–25 €/mois |
+| **Un compte Docker Hub** | stocker les images backend et frontend construites par GitHub Actions | https://hub.docker.com (dépôts privés : voir §3 bis) | 0–11 $/mois |
 | **Un espace de sauvegarde hors serveur** | survivre à la perte du VPS | Hetzner Storage Box, OVH Object Storage, Backblaze B2 | 3–10 €/mois |
 
 **VPS conseillé pour démarrer :** 4 vCPU, 8 Go de RAM, 80 Go de SSD minimum (plus si beaucoup de vidéos), Ubuntu 24.04 LTS, **adresse IPv4 publique fixe**. Prends un datacenter proche (Europe de l'Ouest : Francfort, Paris, Gravelines) pour une bonne latence depuis la Tunisie.
@@ -66,6 +71,24 @@ Crée ces enregistrements, tous vers l'IPv4 publique du VPS (`203.0.113.10` ici 
 Pour les e-mails, ajoute aussi chez le registrar les enregistrements **SPF, DKIM et DMARC** donnés par ton fournisseur SMTP (sinon tes e-mails partiront en spam). Vérifie avec https://www.mail-tester.com.
 
 Si tu utilises Cloudflare comme DNS : mets `live` en **« DNS only » (nuage gris)**, le proxy Cloudflare ne transporte pas l'UDP de la visio.
+
+---
+
+## 3 bis. Publier les images (GitHub Actions + Docker Hub)
+
+À faire une fois, depuis ta machine (pas sur le serveur). Chaque dépôt (`elearn-backend`, `elearn-frontend`) contient `.github/workflows/docker.yml` : à chaque push sur `main` (ou lancement manuel), il construit l'image pour `linux/amd64` et la publie sur Docker Hub sous `<DOCKERHUB_USERNAME>/elearn-backend` et `<DOCKERHUB_USERNAME>/elearn-frontend`, avec les étiquettes `latest` et `sha-<7 premiers caractères du commit>`.
+
+1. **Compte Docker Hub** : https://hub.docker.com → note ton nom d'utilisateur.
+2. **Créer les dépôts** `elearn-backend` et `elearn-frontend` (Repositories → Create). **Privés conseillés** : l'image backend contient le code compilé. Vérifie d'abord les limites de privés de ton offre Docker Hub (l'offre gratuite en limite le nombre) ; sinon, dépôts publics.
+3. **Jeton d'accès** : Account settings → Personal access tokens → Generate new token, droits **Read & Write**. Copie-le (affiché une seule fois).
+4. **Dans CHAQUE dépôt GitHub** (`Amin-Bo/elearn-backend` **et** `Amin-Bo/elearn-frontend`) : Settings → Secrets and variables → Actions :
+   - onglet **Variables** → New repository variable : `DOCKERHUB_USERNAME` = ton utilisateur Docker Hub ;
+   - onglet **Secrets** → New repository secret : `DOCKERHUB_TOKEN` = le jeton de l'étape 3.
+5. Vérifier Settings → Actions → General : les Actions sont autorisées.
+6. **Déclencher** : push sur `main`, ou onglet Actions → workflow **docker** → Run workflow.
+7. **Vérifier** sur Docker Hub : les deux dépôts contiennent les étiquettes `latest` et `sha-xxxxxxx`.
+
+> Le workflow `ci.yml` déjà présent lance des tests actuellement désactivés ou obsolètes : il peut échouer, mais il n'empêche pas la publication des images.
 
 ---
 
@@ -97,16 +120,16 @@ ufw enable
 apt install -y unattended-upgrades && dpkg-reconfigure -plow unattended-upgrades
 ```
 
-> Attention : Docker publie ses ports en contournant `ufw`. Dans `docker-compose.prod.yml`, **ne publie aucun port** sauf ceux de Caddy (80, 443) et de LiveKit (7881, 7882/udp).
+> Attention : Docker publie ses ports en contournant `ufw`. Dans `docker-compose.prod.yml`, **ne publie aucun port** sauf ceux de Caddy (80, 443) et de LiveKit (7881, 7882/udp). Seule exception : l'interface d'administration de Garage, liée à `127.0.0.1:3909` (joignable par tunnel SSH uniquement, voir « Interface d'administration de Garage »).
 
 ---
 
 ## 5. Générer les secrets
 
-**Le plus simple :** sur le serveur, `cd elearn-infra/prod && ./generate-env.sh <IP-ou-domaine> <e-mail> [--mailpit]`
+**Le plus simple :** sur le serveur, `cd elearn-infra/prod && ./generate-env.sh <IP-ou-domaine> <e-mail> <utilisateur-docker-hub> [--mailpit]`
 crée `prod/.env` avec toutes les valeurs ci-dessous (formats respectés, fichier en `chmod 600`, refus d'écraser un `.env`
-existant). Avec une IP, `DOMAIN` devient `<IP>.sslip.io`. Sans `--mailpit`, il reste à remplir `SMTP_USERNAME` et
-`SMTP_PASSWORD`. Le tableau suivant détaille ce que le script génère.
+existant). Avec une IP, `DOMAIN` devient `<IP>.sslip.io`. `DOCKERHUB_USER` reçoit l'utilisateur Docker Hub et `APP_VERSION` vaut `latest`. Sans `--mailpit`, il reste à remplir `SMTP_USERNAME` et
+`SMTP_PASSWORD`. Le script génère aussi `GARAGE_ADMIN_TOKEN` et `GARAGE_WEBUI_AUTH` et **affiche une seule fois** le mot de passe de l'interface Garage (utilisateur `admin`) : note-le, il n'est pas dans `.env` (seul son hash y est). Prérequis : `openssl` et `docker`. Le tableau suivant détaille ce que le script génère.
 
 Génère chaque valeur **une seule fois**, garde-les dans un gestionnaire de mots de passe (Bitwarden, 1Password, KeePass) et dans le fichier `.env` du serveur (§7). **Ne les commite jamais.**
 
@@ -119,6 +142,8 @@ Génère chaque valeur **une seule fois**, garde-les dans un gestionnaire de mot
 | Clé d'accès Garage | `echo "GK$(openssl rand -hex 12)"` (GK + 24 hex, format imposé) | `STORAGE_ACCESS_KEY` |
 | Secret Garage | `openssl rand -hex 32` (64 hex, format imposé) | `STORAGE_SECRET_KEY` |
 | Secret RPC Garage | `openssl rand -hex 32` | `GARAGE_RPC_SECRET` |
+| Jeton admin de Garage | `openssl rand -hex 32` | `GARAGE_ADMIN_TOKEN` |
+| Mot de passe de l'interface Garage | `openssl rand -hex 12` ; hash : `docker run --rm httpd:2.4.65-alpine htpasswd -nbBC 10 admin <mot-de-passe>` | `GARAGE_WEBUI_AUTH` (`admin:<hash>`, entre apostrophes dans `.env`) |
 | Paire VAPID (push web) | `npx -y web-push generate-vapid-keys` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Mot de passe SMTP | fourni par Brevo / Mailjet / SES | `SPRING_MAIL_PASSWORD` et realm Keycloak |
 | Mot de passe du compte `admin` plateforme | à choisir (≥ 14 caractères) | console Keycloak (§8.3) |
@@ -136,33 +161,37 @@ Génère chaque valeur **une seule fois**, garde-les dans un gestionnaire de mot
 Pour tester sans acheter de domaine : `DOMAIN=<IP>.sslip.io` (ex. `DOMAIN=51.38.12.34.sslip.io`). Tu obtiens `app.`, `auth.`, `files.` et `live.51.38.12.34.sslip.io`, avec de vrais certificats Let's Encrypt émis par Caddy.
 
 - HTTP sur IP nue est impossible : la connexion PKCE (`crypto.subtle`), la caméra/micro, le service worker et le push exigent HTTPS.
-- Passer plus tard à un vrai domaine : changer `DOMAIN` dans `.env`, relancer `python3 make-realm.py` (le realm n'est importé qu'au premier démarrage : sinon, modifier les URL du client `elearn-frontend` dans la console Keycloak), puis relancer `docker compose -f docker-compose.prod.yml --env-file .env up -d --build`.
+- Passer plus tard à un vrai domaine : changer `DOMAIN` dans `.env`, relancer `python3 make-realm.py` (le realm n'est importé qu'au premier démarrage : sinon, modifier les URL du client `elearn-frontend` dans la console Keycloak), puis relancer `docker compose -f docker-compose.prod.yml --env-file .env up -d`. Aucune reconstruction d'image : elle ne dépend pas du domaine.
 
 ---
 
-## 6. Récupérer le code et préparer les fichiers
+## 6. Récupérer `elearn-infra` et préparer les fichiers
+
+Le serveur n'a besoin que du dossier `elearn-infra` (compose, `Caddyfile`, `garage/`, `keycloak/realm` et `keycloak/themes`) : pas de code backend ni frontend.
 
 ```bash
-# sur le VPS, en utilisateur elearn
-mkdir -p ~/elearn && cd ~/elearn
-# copier les 3 dépôts (git clone depuis ton hébergeur Git, ou rsync depuis ta machine)
-rsync -a --exclude node_modules --exclude target --exclude dist ~/chemin/elearn-backend ~/chemin/elearn-frontend ~/chemin/elearn-infra ./
+# depuis ta machine : copier le seul dossier elearn-infra
+scp -r elearn-infra elearn@<IP>:~/
+# ou, sur le VPS, en utilisateur elearn : git clone <adresse du dépôt elearn-infra> ~/elearn-infra
+```
+
+Si les dépôts Docker Hub sont **privés**, connecte le serveur à Docker Hub avec un jeton en **lecture seule** (Account settings → Personal access tokens, droits *Read-only*) :
+
+```bash
+docker login -u <utilisateur-docker-hub>     # colle le jeton Read-only comme mot de passe
 ```
 
 ### 6.1 Frontend : adresses de production
 
-Rien à éditer à la main : le `Dockerfile` du frontend remplace les adresses de développement de `environment.ts` et de
-`ngsw-config.json` par `https://app.<DOMAIN>` et `https://auth.<DOMAIN>` au moment du build (valeurs déduites de
-`DOMAIN` par `docker-compose.prod.yml`).
+Rien à éditer à la main, et plus rien n'est injecté au build : l'image frontend est **indépendante du domaine**. Le navigateur calcule les adresses à partir de la page servie (`https://app.<DOMAIN>` : l'API est sur la même origine ; Keycloak est sur `https://auth.<DOMAIN>`). Seul `DOMAIN` dans `.env` compte.
 
 ### 6.2 `elearn-backend/Dockerfile`
 
-Fichier réel du dépôt : construction Maven (JDK 21) puis image d'exécution JRE, utilisateur non root. Rien à modifier.
+Fichier réel du dépôt (utilisé par GitHub Actions) : construction Maven (JDK 21) puis image d'exécution JRE, utilisateur non root. Rien à modifier.
 
 ### 6.3 `elearn-frontend/Dockerfile` (image Caddy qui contient le frontend)
 
-Fichier réel du dépôt : construction Angular avec les adresses `APP_ORIGIN` / `AUTH_ORIGIN` (passées par
-`docker-compose.prod.yml` à partir de `DOMAIN`), puis image Caddy qui sert le frontend. Rien à modifier.
+Fichier réel du dépôt (utilisé par GitHub Actions) : construction Angular indépendante du domaine, puis image Caddy qui sert le frontend. Rien à modifier.
 
 ### 6.4 `elearn-infra/prod/Caddyfile`
 
@@ -178,7 +207,7 @@ Réseaux d'établissements ou d'entreprises très fermés (seul le 443 sort) : i
 
 ### 6.6 `elearn-infra/prod/docker-compose.prod.yml`
 
-Le fichier réel fait foi : `elearn-infra/prod/docker-compose.prod.yml`. Services : `postgres`, `keycloak`, `garage` (stockage S3, image figée `dxflrs/garage:v2.4.1`, volumes `garage_meta` et `garage_data`), `garage-init` (CORS pour `https://app.<DOMAIN>` + expiration de `uploads/` après 1 jour, via l'AWS CLI), `livekit`, `backend`, `caddy`. Le réglage de Garage est dans `elearn-infra/garage/garage.toml` (un seul nœud, région `us-east-1`).
+Le fichier réel fait foi : `elearn-infra/prod/docker-compose.prod.yml`. Services : `postgres`, `keycloak`, `garage` (stockage S3, image figée `dxflrs/garage:v2.4.1`, volumes `garage_meta` et `garage_data`), `garage-init` (CORS pour `https://app.<DOMAIN>` + expiration de `uploads/` après 1 jour, via l'AWS CLI), `garage-webui` (interface d'administration, `127.0.0.1:3909`), `livekit`, `backend` et `caddy` (image frontend). Les images `backend` et `caddy` sont `${DOCKERHUB_USER}/elearn-backend` et `${DOCKERHUB_USER}/elearn-frontend`, en version `${APP_VERSION:-latest}`. Le réglage de Garage est dans `elearn-infra/garage/garage.toml` (un seul nœud, région `us-east-1`).
 
 Points à connaître :
 - `KEYCLOAK_ISSUER` (adresse publique) doit correspondre exactement au champ `iss` des jetons ; le backend joint `https://auth.<DOMAIN>` par Caddy, à l'intérieur du réseau Docker (alias réseau).
@@ -189,10 +218,15 @@ Points à connaître :
 
 ## 7. Le fichier `.env` de production
 
-À créer sur le serveur : `~/elearn/elearn-infra/prod/.env`, droits `chmod 600 .env`, **jamais commité**.
+Normalement créé par `generate-env.sh` (§5) ; sinon à créer sur le serveur : `~/elearn-infra/prod/.env`, droits `chmod 600 .env`, **jamais commité**.
 
 ```dotenv
 DOMAIN=exemple.tn
+ACME_EMAIL=contact@exemple.tn
+
+# Images Docker Hub (GitHub Actions) : utilisateur et version (latest ou sha-xxxxxxx)
+DOCKERHUB_USER=<utilisateur Docker Hub>
+APP_VERSION=latest
 
 # PostgreSQL
 POSTGRES_PASSWORD=<§5>
@@ -210,6 +244,8 @@ STORAGE_BUCKET=elearn
 STORAGE_ACCESS_KEY=<§5, GK + 24 hex>
 STORAGE_SECRET_KEY=<§5, 64 hex>
 GARAGE_RPC_SECRET=<§5>
+GARAGE_ADMIN_TOKEN=<§5>
+GARAGE_WEBUI_AUTH='admin:<hash bcrypt §5>'
 
 # Push web
 VAPID_PUBLIC_KEY=<§5>
@@ -272,7 +308,7 @@ utilisateur (attribut `role` demandé à l'inscription) et le mapper `desired_ro
 l'un de ces éléments manque dans le realm source.
 
 **Thème de connexion.** `docker-compose.prod.yml` monte `../keycloak/themes` dans `/opt/keycloak/themes` (lecture
-seule) : les dépôts doivent garder leur disposition (`elearn-infra/keycloak/themes/elearn`). En production, Keycloak met
+seule) : le dossier `elearn-infra` doit garder sa disposition (`elearn-infra/keycloak/themes/elearn`). En production, Keycloak met
 le thème en cache : après une mise à jour du thème, `docker compose -f docker-compose.prod.yml --env-file .env up -d
 --force-recreate keycloak`. Realm de production déjà créé avant ce thème : appliquer les réglages « à la main » du
 `README.md` d'`elearn-infra` (thème, attribut `role`, mapper, Home URL) dans `https://auth.exemple.tn/admin`, en
@@ -297,11 +333,14 @@ Doc : https://www.keycloak.org/server/configuration-production
 ## 9. Lancer
 
 ```bash
-cd ~/elearn/elearn-infra/prod
-docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+cd ~/elearn-infra/prod
+docker compose -f docker-compose.prod.yml --env-file .env pull
+docker compose -f docker-compose.prod.yml --env-file .env up -d
 docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs -f backend   # attendre "Started ElearnBackendApplication"
 ```
+
+Avec Mailpit (pas de fournisseur d'e-mails), ajouter `-f docker-compose.mailpit.yml` à chaque commande `docker compose` (`-f docker-compose.prod.yml -f docker-compose.mailpit.yml --env-file .env …`).
 
 Le backend applique tout seul les migrations de base (Flyway) au démarrage.
 
@@ -323,12 +362,29 @@ Testeur WebRTC LiveKit : https://livekit.io/connection-test (adresse `wss://live
 
 ### Mettre à jour plus tard
 
+1. Push sur `main` (backend et/ou frontend), puis attendre la fin du workflow **docker** (onglet Actions de GitHub, ~ quelques minutes).
+2. Sur le serveur :
+
 ```bash
-cd ~/elearn && rsync … (ou git pull dans chaque dépôt)
-cd elearn-infra/prod
+cd ~/elearn-infra/prod
 ./backup.sh                                              # §10, toujours avant une mise à jour
-docker compose -f docker-compose.prod.yml --env-file .env up -d --build backend caddy
+docker compose -f docker-compose.prod.yml --env-file .env pull
+docker compose -f docker-compose.prod.yml --env-file .env up -d
 ```
+
+**Retour arrière** : dans `.env`, mettre `APP_VERSION=sha-xxxxxxx` (étiquette de la version précédente sur Docker Hub), puis `up -d`. Remettre `latest` pour suivre à nouveau la dernière version.
+
+(Avec Mailpit, ajouter `-f docker-compose.mailpit.yml`. Après une mise à jour du dossier `elearn-infra` lui-même, recopie-le puis relance `up -d`.)
+
+### Interface d'administration de Garage
+
+L'interface (buckets, clés, état du cluster) n'est **pas** exposée sur Internet : elle écoute sur `127.0.0.1:3909` du serveur. Accès par tunnel SSH depuis ta machine :
+
+```bash
+ssh -L 3909:localhost:3909 elearn@<serveur>
+```
+
+puis http://localhost:3909 : utilisateur `admin`, mot de passe affiché une seule fois par `generate-env.sh` (§5). Mot de passe perdu : génère un nouveau hash (`docker run --rm httpd:2.4.65-alpine htpasswd -nbBC 10 admin <mot-de-passe>`), remplace `GARAGE_WEBUI_AUTH` dans `.env`, puis `up -d`. En développement : http://localhost:3909, `admin` / `admin`.
 
 ---
 
@@ -361,7 +417,7 @@ Les volumes `garage_meta` et `garage_data` peuvent aussi être sauvegardés **à
 Planification (cron de l'utilisateur `elearn`, chaque nuit à 2 h) :
 
 ```cron
-0 2 * * * /home/elearn/elearn/elearn-infra/prod/backup.sh >> /home/elearn/backup.log 2>&1
+0 2 * * * /home/elearn/elearn-infra/prod/backup.sh >> /home/elearn/backup.log 2>&1
 ```
 
 **Teste une restauration** au moins une fois avant le lancement (`pg_restore -d …` sur un serveur de test). Une sauvegarde jamais restaurée n'est pas une sauvegarde.
@@ -373,12 +429,14 @@ Planification (cron de l'utilisateur `elearn`, chaque nuit à 2 h) :
 **Sécurité**
 - [ ] Aucun secret de développement en production (§5).
 - [ ] Mot de passe `admin` changé, MFA activé pour l'admin plateforme.
-- [ ] Seuls les ports 22, 80, 443, 7881/tcp, 7882/udp ouverts ; PostgreSQL, Garage, Keycloak et le backend non joignables directement.
+- [ ] Seuls les ports 22, 80, 443, 7881/tcp, 7882/udp ouverts ; PostgreSQL, Garage, Keycloak et le backend non joignables directement ; interface Garage (3909) accessible seulement par tunnel SSH.
+- [ ] Dépôts Docker Hub privés (ou choix du public assumé) ; serveur connecté avec un jeton Read-only ; jeton Read & Write présent uniquement dans les secrets GitHub.
 - [ ] `sslRequired: external` sur le realm.
 - [ ] Antivirus des fichiers envoyés (ClamAV, exigé par la spec) — **pas encore développé**.
 - [ ] Limites de débit sur la connexion et l'inscription (Keycloak brute force actif).
 
 **Fiabilité**
+- [ ] Images publiées par GitHub Actions ; `APP_VERSION` connu pour un retour arrière rapide.
 - [ ] Sauvegarde nocturne + copie hors serveur + restauration testée.
 - [ ] Supervision minimale : un service de surveillance d'URL (UptimeRobot, https://uptimerobot.com, gratuit) sur `https://app.exemple.tn` et `https://auth.exemple.tn`.
 - [ ] Espace disque surveillé (vidéos des cours).
@@ -401,6 +459,6 @@ Ces points sont prévus dans les blocs « mise en production » et « conformit�
 2. ClamAV sur les fichiers envoyés.
 3. Logs JSON + supervision (Prometheus/Grafana ou équivalent léger), alerte e-mail.
 4. Délai maximum sur l'envoi des notifications push (point laissé de côté au chantier notifications).
-5. CI/CD : construire les images à chaque version et déployer en une commande.
+5. Déploiement : la construction des images est automatisée (GitHub Actions → Docker Hub) ; reste à automatiser le déploiement sur le serveur (aujourd'hui : `pull` + `up -d` à la main) et à rétablir des tests dans `ci.yml`.
 6. Pages légales, export/suppression de compte, journal d'audit.
 7. Passe de tests automatiques et parcours manuels complets.

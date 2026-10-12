@@ -2,7 +2,7 @@
 
 Objectif : faire tourner toute la plateforme sur ta machine Windows et la tester depuis n'importe où (téléphone en 4G, amis…) avec l'**IP publique** de ta connexion, **sans acheter de domaine**.
 
-Ce guide complète `DEPLOIEMENT-PRODUCTION.md` (même fichiers, même `docker-compose.prod.yml`). Usage : **test uniquement**, pas de vrais élèves.
+Ce guide complète `DEPLOIEMENT-PRODUCTION.md` (même `docker-compose.prod.yml`, mêmes images Docker Hub : le code n'est pas copié sur la machine). Usage : **test uniquement**, pas de vrais élèves.
 
 ---
 
@@ -79,25 +79,31 @@ Certaines box utilisent déjà le port 80/443 pour leur interface d'administrati
 
 ---
 
-## 4. Copier le code sur la machine Windows
+## 4. Récupérer `elearn-infra`
 
-Les trois dossiers doivent être côte à côte, par exemple :
+Le serveur n'a **pas** besoin du code backend ni frontend : GitHub Actions construit les images et les publie sur Docker Hub (publication à faire une fois : `DEPLOIEMENT-PRODUCTION.md` §3 bis). Il suffit du dossier `elearn-infra`, par exemple :
 
 ```
-C:\elearn\elearn-backend
-C:\elearn\elearn-frontend
 C:\elearn\elearn-infra
 ```
 
-- **Par archive (le plus simple)** : sur le Mac, zippe les trois dossiers **sans** `node_modules`, `target`, `dist`, `.angular`, puis dézippe sur Windows.
+- **Par archive (le plus simple)** : sur le Mac, zippe le seul dossier `elearn-infra`, puis dézippe-le sur Windows.
 - **Par Git** : avant de cloner, désactive la conversion des fins de ligne, sinon les scripts shell cassent dans les conteneurs :
   ```powershell
   git config --global core.autocrlf false
+  ```
+- **Dépôts Docker Hub privés** : connecte Docker Desktop avec un jeton en lecture seule (Account settings → Personal access tokens, droits *Read-only*) :
+  ```powershell
+  docker login -u <utilisateur-docker-hub>
   ```
 
 ---
 
 ## 5. Remplir le `.env`
+
+**Si la machine a bash** (WSL ou Git Bash) : `./generate-env.sh <IP> <e-mail> <utilisateur-docker-hub> [--mailpit]` dans `elearn-infra/prod` crée le `.env` complet (secrets, `DOCKERHUB_USER`, `APP_VERSION`, Garage) et affiche **une seule fois** le mot de passe de l'interface Garage : note-le. Sans `--mailpit`, remplis ensuite `SMTP_USERNAME` et `SMTP_PASSWORD` (voir plus bas), puis passe au §6.
+
+**Sinon, génération manuelle** :
 
 ```powershell
 cd C:\elearn\elearn-infra\prod
@@ -110,6 +116,8 @@ Valeurs à mettre (exemple avec l'IP `41.230.12.34`) :
 ```dotenv
 DOMAIN=41.230.12.34.sslip.io
 ACME_EMAIL=ton.email@exemple.com
+DOCKERHUB_USER=<utilisateur Docker Hub>
+APP_VERSION=latest
 ```
 
 **Générer les secrets** (sans rien installer, grâce à Docker — une commande par secret, copie le résultat dans `.env`) :
@@ -128,6 +136,14 @@ docker run --rm alpine/openssl rand -hex 8
 # VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY (les deux sortent d'un coup)
 docker run --rm node:22-alpine npx -y web-push generate-vapid-keys
 ```
+
+Interface d'administration de Garage : `GARAGE_ADMIN_TOKEN` = `docker run --rm alpine/openssl rand -hex 32`. Choisis un mot de passe, note-le, puis génère `GARAGE_WEBUI_AUTH` :
+
+```powershell
+docker run --rm httpd:2.4.65-alpine htpasswd -nbBC 10 admin <mot-de-passe>
+```
+
+Colle `GARAGE_ADMIN_TOKEN=<jeton>` et `GARAGE_WEBUI_AUTH='<résultat>'` dans `.env`, la valeur de `GARAGE_WEBUI_AUTH` **entre apostrophes** (le hash contient des `$`).
 
 Utilise des secrets **hexadécimaux** (`-hex`) : aucun caractère spécial qui pourrait gêner. `STORAGE_ACCESS_KEY` (GK + 24 hex) et `STORAGE_SECRET_KEY` (64 hex) sont enregistrés par Garage au **premier démarrage** : ne plus les changer ensuite.
 
@@ -155,7 +171,7 @@ docker run --rm -v "${PWD}:/infra" -w /infra/prod python:3.12-alpine python make
 Résultat attendu : `Realm de production écrit : /infra/prod/realm/elearn-realm.json`.
 
 Le thème de connexion eLearn (`elearn-infra\keycloak\themes\elearn`) est monté par `docker-compose.prod.yml` : garder
-les trois dossiers côte à côte (§4) suffit. Avec le moteur Hyper-V de Docker Desktop (pas WSL 2), vérifier que
+le dossier `elearn-infra` complet (§4) suffit. Avec le moteur Hyper-V de Docker Desktop (pas WSL 2), vérifier que
 `C:\elearn` est partagé (Settings → Resources → File sharing), sinon Keycloak affiche le thème par défaut.
 
 ---
@@ -164,10 +180,11 @@ les trois dossiers côte à côte (§4) suffit. Avec le moteur Hyper-V de Docker
 
 ```powershell
 cd C:\elearn\elearn-infra\prod
-docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+docker compose -f docker-compose.prod.yml --env-file .env pull
+docker compose -f docker-compose.prod.yml --env-file .env up -d
 ```
 
-Le premier lancement est long (10–20 min : construction des images backend et frontend). Suivre :
+Avec Mailpit (`--mailpit`), ajouter `-f docker-compose.mailpit.yml` aux deux commandes. Le premier lancement télécharge les images depuis Docker Hub (quelques minutes). Suivre :
 
 ```powershell
 docker compose -f docker-compose.prod.yml ps
@@ -182,6 +199,7 @@ docker compose -f docker-compose.prod.yml logs -f backend   # attendre « Starte
 1. Ouvre `https://auth.41.230.12.34.sslip.io/admin` → utilisateur `admin`, mot de passe = `KC_BOOTSTRAP_ADMIN_PASSWORD`.
 2. En haut à gauche, choisis le realm **elearn** → Users → `admin` → Credentials → « Set password » (non temporaire). C'est le compte **admin de la plateforme** ; à sa première connexion à l'application, il devra configurer l'OTP (application Google Authenticator, Microsoft Authenticator…).
 3. Realm settings → Email → **Test connection** pour vérifier Brevo.
+4. **Interface Garage** (buckets, clés) : http://localhost:3909 **depuis la machine Windows elle-même** (le port n'écoute que sur `127.0.0.1`, pas depuis Internet) ; utilisateur `admin`, mot de passe noté à la génération.
 
 ---
 
@@ -217,8 +235,10 @@ Depuis le **Wi-Fi de chez toi**, si les adresses `…sslip.io` ne répondent pas
 
 ```powershell
 docker compose -f docker-compose.prod.yml down -v
-docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+docker compose -f docker-compose.prod.yml --env-file .env up -d
 ```
+
+**Mettre à jour** (après un push sur `main` et la fin du workflow GitHub Actions) : `docker compose -f docker-compose.prod.yml --env-file .env pull` puis `... up -d`. Retour arrière : `APP_VERSION=sha-xxxxxxx` dans `.env`, puis `up -d`.
 
 **Arrêter** sans rien perdre : `docker compose -f docker-compose.prod.yml stop` ; **relancer** : `... start`.
 
