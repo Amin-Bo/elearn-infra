@@ -43,7 +43,7 @@ files.{$DOMAIN} {
 	request_body {
 		max_size 600MB
 	}
-	reverse_proxy minio:9000
+	reverse_proxy garage:3900
 }
 
 live.{$DOMAIN} {

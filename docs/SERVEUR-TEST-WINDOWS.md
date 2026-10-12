@@ -115,8 +115,12 @@ ACME_EMAIL=ton.email@exemple.com
 **Générer les secrets** (sans rien installer, grâce à Docker — une commande par secret, copie le résultat dans `.env`) :
 
 ```powershell
-# POSTGRES_PASSWORD, KC_BOOTSTRAP_ADMIN_PASSWORD, KEYCLOAK_BACKEND_SECRET, LIVEKIT_API_SECRET, STORAGE_SECRET_KEY
+# POSTGRES_PASSWORD, KC_BOOTSTRAP_ADMIN_PASSWORD, KEYCLOAK_BACKEND_SECRET, LIVEKIT_API_SECRET,
+# STORAGE_SECRET_KEY (64 hex) et GARAGE_RPC_SECRET
 docker run --rm alpine/openssl rand -hex 32
+
+# STORAGE_ACCESS_KEY : préfixer le résultat par GK (ex. GK3fa9c01b22d4e57a8c1b90de)
+docker run --rm alpine/openssl rand -hex 12
 
 # LIVEKIT_API_KEY
 docker run --rm alpine/openssl rand -hex 8
@@ -125,7 +129,7 @@ docker run --rm alpine/openssl rand -hex 8
 docker run --rm node:22-alpine npx -y web-push generate-vapid-keys
 ```
 
-Utilise des secrets **hexadécimaux** (`-hex`) : aucun caractère spécial qui pourrait gêner.
+Utilise des secrets **hexadécimaux** (`-hex`) : aucun caractère spécial qui pourrait gêner. `STORAGE_ACCESS_KEY` (GK + 24 hex) et `STORAGE_SECRET_KEY` (64 hex) sont enregistrés par Garage au **premier démarrage** : ne plus les changer ensuite.
 
 **E-mails : obligatoires.** La vérification d'adresse est activée à l'inscription : sans SMTP, personne ne peut créer de compte. Crée un compte gratuit Brevo (https://www.brevo.com) → « SMTP & API » → récupère l'identifiant et la clé SMTP :
 
@@ -149,6 +153,10 @@ docker run --rm -v "${PWD}:/infra" -w /infra/prod python:3.12-alpine python make
 ```
 
 Résultat attendu : `Realm de production écrit : /infra/prod/realm/elearn-realm.json`.
+
+Le thème de connexion eLearn (`elearn-infra\keycloak\themes\elearn`) est monté par `docker-compose.prod.yml` : garder
+les trois dossiers côte à côte (§4) suffit. Avec le moteur Hyper-V de Docker Desktop (pas WSL 2), vérifier que
+`C:\elearn` est partagé (Settings → Resources → File sharing), sinon Keycloak affiche le thème par défaut.
 
 ---
 

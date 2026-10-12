@@ -1,0 +1,15 @@
+# Garage (stockage S3 des fichiers), un seul nœud — même fichier en dev et en prod.
+# Les secrets ne sont pas ici : GARAGE_RPC_SECRET, GARAGE_DEFAULT_ACCESS_KEY / _SECRET_KEY / _BUCKET (variables d'environnement).
+# Au premier démarrage, `garage server --single-node --default-bucket` crée le nœud, la clé et le bucket ; ensuite il les réutilise.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+# Le backend signe en us-east-1 (client io.minio) : même région ici.
+s3_region = "us-east-1"
+api_bind_addr = "[::]:3900"

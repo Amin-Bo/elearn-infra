@@ -34,6 +34,7 @@ services:
       - "8180:8180"
     volumes:
       - ./keycloak/realm:/opt/keycloak/data/import:ro
+      - ./keycloak/themes:/opt/keycloak/themes:ro   # thème de connexion « elearn » (cache désactivé par start-dev)
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,34 +57,46 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-  minio:
-    image: minio/minio:latest
-    command: ["server", "/data", "--console-address", ":9001"]
+  # Stockage S3 des fichiers (Garage ; MinIO n'est plus maintenu). API S3 sur http://localhost:9000.
+  garage:
+    image: dxflrs/garage:v2.4.1
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
     environment:
-      MINIO_ROOT_USER: elearn
-      MINIO_ROOT_PASSWORD: elearn-dev-secret
-      MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:4200
+      # Valeurs de DÉVELOPPEMENT (mêmes valeurs par défaut que le backend, voir application.yml).
+      GARAGE_RPC_SECRET: ff6aff0d9412ec28bb6774941774a74e6a7ba1ebcbb516580b768e3387788e25
+      GARAGE_DEFAULT_ACCESS_KEY: GK5cf62b20cb6dff32e5a3f3e6
+      GARAGE_DEFAULT_SECRET_KEY: a8296e0ce424ce9a387dca89c4ac464a00ec77825598a0b9f89f9f667d9ca4d8
+      GARAGE_DEFAULT_BUCKET: elearn
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:3900"
     volumes:
-      - miniodata:/data
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "/garage", "status"]
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 20
 
-  minio-init:
-    image: minio/mc:latest
+  garage-init:
+    image: amazon/aws-cli:2.27.50
     depends_on:
-      minio:
+      garage:
         condition: service_healthy
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - mc alias set local http://minio:9000 elearn elearn-dev-secret && mc mb --ignore-existing local/elearn && mc anonymous set none local/elearn && (mc ilm rule rm --all --force local/elearn || true) && mc ilm rule add --expire-days 1 --prefix uploads/ local/elearn
+    environment:
+      AWS_ACCESS_KEY_ID: GK5cf62b20cb6dff32e5a3f3e6
+      AWS_SECRET_ACCESS_KEY: a8296e0ce424ce9a387dca89c4ac464a00ec77825598a0b9f89f9f667d9ca4d8
+      AWS_DEFAULT_REGION: us-east-1
+      S3_ENDPOINT: http://garage:3900
+      BUCKET: elearn
+      APP_ORIGIN: http://localhost:4200
+    volumes:
+      - ./garage/init-bucket.sh:/init-bucket.sh:ro
+    entrypoint: ["/bin/sh", "/init-bucket.sh"]
     restart: "no"
 
 volumes:
   pgdata:
-  miniodata:
+  garage_meta:
+  garage_data:

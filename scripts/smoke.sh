@@ -34,15 +34,16 @@ for i in $(seq 1 30); do
 done
 echo "✓ LiveKit OK"
 
-curl -sf http://localhost:9000/minio/health/live > /dev/null || { echo "✗ MinIO indisponible"; exit 1; }
-echo "✓ MinIO OK"
+STORAGE=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:9000/)
+[ "$STORAGE" = "403" ] || { echo "✗ Garage indisponible (HTTP $STORAGE ; 403 attendu)"; exit 1; }
+echo "✓ Garage OK"
 
 BUCKET=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:9000/elearn/)
 [ "$BUCKET" = "403" ] || { echo "✗ Bucket elearn absent ou public (HTTP $BUCKET)"; exit 1; }
 echo "✓ Bucket elearn privé"
 
-CORS=$(curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: http://localhost:4200' \
-  -H 'Access-Control-Request-Method: PUT' http://localhost:9000/elearn/probe | tr -d '\r' | grep -i '^access-control-allow-origin:' || true)
-[[ "$CORS" == *"http://localhost:4200"* || "$CORS" == *"*"* ]] || { echo "✗ CORS MinIO absent pour localhost:4200"; exit 1; }
-echo "✓ CORS MinIO OK"
+CORS=$(curl -s -i -X OPTIONS http://localhost:9000/elearn/probe -H 'Origin: http://localhost:4200' \
+  -H 'Access-Control-Request-Method: PUT' | tr -d '\r' | grep -i '^access-control-allow-origin:' || true)
+[[ "$CORS" == *"http://localhost:4200"* ]] || { echo "✗ CORS Garage absent pour localhost:4200"; exit 1; }
+echo "✓ CORS Garage OK"
 echo "Infra prête."

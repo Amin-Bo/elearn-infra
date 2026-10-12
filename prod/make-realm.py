@@ -31,8 +31,11 @@ def main():
     if not env_file.exists():
         sys.exit("prod/.env introuvable : copie .env.example en .env et remplis-le.")
     env = load_env(env_file)
-    required = ["DOMAIN", "KEYCLOAK_BACKEND_SECRET", "SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME",
-                "SMTP_PASSWORD", "MAIL_FROM"]
+    # SMTP_HOST=mailpit : phase de test, e-mails capturés (docker-compose.mailpit.yml), sans authentification.
+    mailpit = env.get("SMTP_HOST") == "mailpit"
+    required = ["DOMAIN", "KEYCLOAK_BACKEND_SECRET", "SMTP_HOST", "SMTP_PORT", "MAIL_FROM"]
+    if not mailpit:
+        required += ["SMTP_USERNAME", "SMTP_PASSWORD"]
     missing = [k for k in required if not env.get(k)]
     if missing:
         sys.exit("Valeurs manquantes dans .env : " + ", ".join(missing))
@@ -46,17 +49,19 @@ def main():
         "port": env["SMTP_PORT"],
         "from": env["MAIL_FROM"],
         "fromDisplayName": env.get("MAIL_FROM_NAME", "eLearn"),
-        "auth": "true",
-        "starttls": "true",
-        "user": env["SMTP_USERNAME"],
-        "password": env["SMTP_PASSWORD"],
+        "auth": "false" if mailpit else "true",
+        "starttls": "false" if mailpit else "true",
     }
+    if not mailpit:
+        realm["smtpServer"]["user"] = env["SMTP_USERNAME"]
+        realm["smtpServer"]["password"] = env["SMTP_PASSWORD"]
 
     found = set()
     for client in realm.get("clients", []):
         if client.get("clientId") == "elearn-frontend":
             client["redirectUris"] = [app + "/*"]
             client["webOrigins"] = [app]
+            client["baseUrl"] = app + "/"   # bouton « Retour à l'application » des pages du thème
             client.setdefault("attributes", {})["post.logout.redirect.uris"] = app + "/*"
             found.add("elearn-frontend")
         elif client.get("clientId") == "elearn-backend":
@@ -64,6 +69,18 @@ def main():
             found.add("elearn-backend")
     if found != {"elearn-frontend", "elearn-backend"}:
         sys.exit("Clients attendus introuvables dans le realm source : " + str(found))
+
+    # Thème, langues, profil utilisateur « role » et mapper desired_role sont repris tels quels du realm de dev.
+    front = next(c for c in realm["clients"] if c.get("clientId") == "elearn-frontend")
+    checks = {
+        "loginTheme=elearn": realm.get("loginTheme") == "elearn",
+        "langues fr/ar": realm.get("internationalizationEnabled") and set(realm.get("supportedLocales", [])) == {"fr", "ar"},
+        "profil utilisateur (attribut role)": "org.keycloak.userprofile.UserProfileProvider" in realm.get("components", {}),
+        "mapper desired_role": any(m.get("name") == "desired_role" for m in front.get("protocolMappers", [])),
+    }
+    missing_parts = [name for name, ok in checks.items() if not ok]
+    if missing_parts:
+        sys.exit("Realm source incomplet : " + ", ".join(missing_parts))
 
     # Action OTP disponible (Keycloak n'active que les actions listées dans le realm importé).
     actions_list = realm.setdefault("requiredActions", [])
