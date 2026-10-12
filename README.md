@@ -6,7 +6,7 @@ Environnement local de la plateforme eLearn.
     docker compose up -d
     ./scripts/smoke.sh
 
-Ajouter les services de séance sur une infra déjà lancée : `docker compose up -d livekit minio minio-init` (n'affecte pas les autres services). Clés de dev : `.env.example`.
+Ajouter les services de séance sur une infra déjà lancée : `docker compose up -d livekit garage garage-init` (n'affecte pas les autres services). Clés de dev : `.env.example`.
 
 | Service    | URL                                  | Identifiants              |
 |------------|--------------------------------------|---------------------------|
@@ -15,7 +15,9 @@ Ajouter les services de séance sur une infra déjà lancée : `docker compose u
 | PostgreSQL | localhost:5433, base `elearn`        | elearn / elearn           |
 | Mailpit    | http://localhost:8025                | —                         |
 | LiveKit    | ws://localhost:7880 (API http://localhost:7880) | clé `devkey` / secret dans `livekit/livekit.yaml` |
-| MinIO      | http://localhost:9000 (API), http://localhost:9001 (console) | elearn / elearn-dev-secret, bucket `elearn` |
+| Garage     | http://localhost:9000 (API S3 seulement, pas de console) | clé `GK5cf62b20cb6dff32e5a3f3e6` (secret dans `docker-compose.yml`), bucket `elearn` |
+
+**Stockage (Garage).** Les fichiers de dev stockés dans l'ancien MinIO ne sont pas migrés. Pour passer au nouveau stockage : `docker compose up -d --remove-orphans garage garage-init` (supprime le conteneur `minio` orphelin), puis relancer le backend. Le volume `miniodata` peut ensuite être supprimé : `docker volume rm elearn_miniodata`.
 
 Réinitialiser complètement (realm réimporté) : `docker compose down -v && docker compose up -d`.
 

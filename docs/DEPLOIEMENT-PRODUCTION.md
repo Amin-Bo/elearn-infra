@@ -19,7 +19,7 @@ Dans tout le guide, remplace `exemple.tn` par ton domaine.
              └────┬─────┘                       └─────────┘
    app.exemple.tn │ auth.exemple.tn │ files.exemple.tn │ live.exemple.tn
         │         │        │        │        │         │       │
-   frontend   /api/* → backend   Keycloak        MinIO          LiveKit (signalisation wss)
+   frontend   /api/* → backend   Keycloak        Garage         LiveKit (signalisation wss)
    (fichiers statiques)  │
                          ▼
                     PostgreSQL (bases elearn + keycloak) — jamais exposée
@@ -30,7 +30,7 @@ Dans tout le guide, remplace `exemple.tn` par ton domaine.
 | `https://app.exemple.tn` | l'application (PWA) | fichiers statiques Angular |
 | `https://app.exemple.tn/api/*` | l'API | `backend:8080` |
 | `https://auth.exemple.tn` | connexion, inscription, mots de passe | `keycloak:8080` |
-| `https://files.exemple.tn` | envoi / lecture des fichiers (URL signées) | `minio:9000` |
+| `https://files.exemple.tn` | envoi / lecture des fichiers (URL signées) | `garage:3900` |
 | `wss://live.exemple.tn` | visio (signalisation) | `livekit:7880` |
 
 Servir le frontend et l'API sous **le même domaine** évite les problèmes de CORS et simplifie les cookies, le service worker et le flux calendrier.
@@ -110,15 +110,28 @@ Génère chaque valeur **une seule fois**, garde-les dans un gestionnaire de mot
 | Mot de passe PostgreSQL | `openssl rand -base64 32` | `POSTGRES_PASSWORD`, `DB_PASSWORD`, `KC_DB_PASSWORD` |
 | Admin console Keycloak | `openssl rand -base64 24` | `KC_BOOTSTRAP_ADMIN_PASSWORD` |
 | Secret du client `elearn-backend` | `openssl rand -hex 32` | realm Keycloak **et** `KEYCLOAK_BACKEND_SECRET` |
-| Clé et secret LiveKit | clé : `openssl rand -hex 8` ; secret : `openssl rand -base64 48` (≥ 32 caractères) | `livekit.yaml` **et** `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` |
-| Identifiants MinIO | utilisateur : `elearn-prod` ; mot de passe : `openssl rand -base64 32` | `MINIO_ROOT_USER/PASSWORD` **et** `STORAGE_ACCESS_KEY/SECRET_KEY` |
+| Clé et secret LiveKit | clé : `openssl rand -hex 8` ; secret : `openssl rand -base64 48` (≥ 32 caractères) | `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` (`.env`) |
+| Clé d'accès Garage | `echo "GK$(openssl rand -hex 12)"` (GK + 24 hex, format imposé) | `STORAGE_ACCESS_KEY` |
+| Secret Garage | `openssl rand -hex 32` (64 hex, format imposé) | `STORAGE_SECRET_KEY` |
+| Secret RPC Garage | `openssl rand -hex 32` | `GARAGE_RPC_SECRET` |
 | Paire VAPID (push web) | `npx -y web-push generate-vapid-keys` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Mot de passe SMTP | fourni par Brevo / Mailjet / SES | `SPRING_MAIL_PASSWORD` et realm Keycloak |
 | Mot de passe du compte `admin` plateforme | à choisir (≥ 14 caractères) | console Keycloak (§8.3) |
 
 > **Les valeurs de développement actuelles sont publiques** (dans `.env.example`, `application.yml`, `livekit.yaml`, le realm : `devkey`, `dev-backend-secret`, `elearn-dev-secret`, `Admin123!`, la paire VAPID de dev). Aucune ne doit se retrouver en production.
 
+> La clé et le secret Garage sont enregistrés au **premier démarrage** : ne plus les changer ensuite.
+
 > La paire VAPID ne doit **plus jamais changer** une fois en production : la changer casse les abonnements push de tous les utilisateurs.
+
+---
+
+## Sans nom de domaine : sslip.io
+
+Pour tester sans acheter de domaine : `DOMAIN=<IP>.sslip.io` (ex. `DOMAIN=51.38.12.34.sslip.io`). Tu obtiens `app.`, `auth.`, `files.` et `live.51.38.12.34.sslip.io`, avec de vrais certificats Let's Encrypt émis par Caddy.
+
+- HTTP sur IP nue est impossible : la connexion PKCE (`crypto.subtle`), la caméra/micro, le service worker et le push exigent HTTPS.
+- Passer plus tard à un vrai domaine : changer `DOMAIN` dans `.env`, relancer `python3 make-realm.py` (le realm n'est importé qu'au premier démarrage : sinon, modifier les URL du client `elearn-frontend` dans la console Keycloak), puis relancer `docker compose -f docker-compose.prod.yml --env-file .env up -d --build`.
 
 ---
 
@@ -133,237 +146,39 @@ rsync -a --exclude node_modules --exclude target --exclude dist ~/chemin/elearn-
 
 ### 6.1 Frontend : adresses de production
 
-Le frontend n'a qu'un fichier d'environnement : `elearn-frontend/src/environments/environment.ts`. Avant le build de production, mets :
+Rien à éditer à la main : le `Dockerfile` du frontend remplace les adresses de développement de `environment.ts` et de
+`ngsw-config.json` par `https://app.<DOMAIN>` et `https://auth.<DOMAIN>` au moment du build (valeurs déduites de
+`DOMAIN` par `docker-compose.prod.yml`).
 
-```ts
-export const environment = {
-  apiUrl: 'https://app.exemple.tn',
-  keycloakIssuer: 'https://auth.exemple.tn/realms/elearn',
-  keycloakClientId: 'elearn-frontend',
-};
-```
+### 6.2 `elearn-backend/Dockerfile`
 
-Et dans `elearn-frontend/ngsw-config.json` (cache hors ligne des leçons, ajouté par le chantier « Cours ») : remplace `http://localhost:8080` par `https://app.exemple.tn`.
+Fichier réel du dépôt : construction Maven (JDK 21) puis image d'exécution JRE, utilisateur non root. Rien à modifier.
 
-> À améliorer dans le bloc mise en production : un `environment.prod.ts` + `fileReplacements`, pour ne plus éditer ce fichier à la main.
+### 6.3 `elearn-frontend/Dockerfile` (image Caddy qui contient le frontend)
 
-### 6.2 Modèle — `elearn-backend/Dockerfile`
+Fichier réel du dépôt : construction Angular avec les adresses `APP_ORIGIN` / `AUTH_ORIGIN` (passées par
+`docker-compose.prod.yml` à partir de `DOMAIN`), puis image Caddy qui sert le frontend. Rien à modifier.
 
-```dockerfile
-FROM eclipse-temurin:21-jdk AS build
-WORKDIR /app
-COPY . .
-RUN ./mvnw -q -DskipTests package
+### 6.4 `elearn-infra/prod/Caddyfile`
 
-FROM eclipse-temurin:21-jre
-WORKDIR /app
-RUN useradd -r elearn
-COPY --from=build /app/target/*.jar app.jar
-USER elearn
-EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
-```
+Le fichier réel fait foi : `elearn-infra/prod/Caddyfile` (HTTPS automatique, `app.` = frontend + `/api/*` → `backend:8080`, `auth.` → `keycloak:8080`, `files.` → `garage:3900`, `live.` → `livekit:7880`). Sur `files.`, l'en-tête `Host` est conservé tel quel : indispensable à la vérification des URL signées.
 
-### 6.3 Modèle — `elearn-frontend/Dockerfile` (image Caddy qui contient le frontend)
+### 6.5 LiveKit
 
-```dockerfile
-FROM node:22-alpine AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npx -y npm@11.21.0 ci
-COPY . .
-RUN npx ng build
-
-FROM caddy:2.10-alpine
-COPY --from=build /app/dist/elearn-frontend/browser /srv/app
-```
-
-### 6.4 Modèle — `elearn-infra/prod/Caddyfile`
-
-```caddyfile
-{
-	email admin@exemple.tn   # pour Let's Encrypt
-}
-
-app.exemple.tn {
-	encode zstd gzip
-	handle /api/* {
-		reverse_proxy backend:8080 {
-			flush_interval -1          # flux SSE des notifications
-		}
-	}
-	handle {
-		root * /srv/app
-		@nocache path /index.html /ngsw-worker.js /ngsw.json
-		header @nocache Cache-Control "no-cache"
-		try_files {path} /index.html
-		file_server
-	}
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
-	}
-}
-
-auth.exemple.tn {
-	reverse_proxy keycloak:8080
-}
-
-files.exemple.tn {
-	reverse_proxy minio:9000        # l'en-tête Host est conservé : indispensable aux URL signées
-}
-
-live.exemple.tn {
-	reverse_proxy livekit:7880
-}
-```
-
-### 6.5 Modèle — `elearn-infra/prod/livekit.yaml`
-
-```yaml
-port: 7880
-bind_addresses: ["0.0.0.0"]
-rtc:
-  tcp_port: 7881
-  udp_port: 7882
-  use_external_ip: true          # découvre l'IP publique du VPS
-keys:
-  CLE_LIVEKIT: SECRET_LIVEKIT    # les valeurs générées au §5
-webhook:
-  api_key: CLE_LIVEKIT
-  urls:
-    - http://backend:8080/api/live/webhooks/livekit
-room:
-  auto_create: false
-  empty_timeout: 300
-  departure_timeout: 300
-logging:
-  level: info
-```
+Pas de fichier `livekit.yaml` en production : la configuration est passée par la variable `LIVEKIT_CONFIG` du service
+`livekit` dans `prod/docker-compose.prod.yml` (ports 7881/tcp et 7882/udp, IP publique découverte automatiquement,
+webhook vers le backend). La clé et le secret viennent de `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` du `.env`.
 
 Réseaux d'établissements ou d'entreprises très fermés (seul le 443 sort) : il faudra activer le serveur TURN intégré de LiveKit en TLS sur un sous-domaine `turn.exemple.tn` (https://docs.livekit.io/home/self-hosting/deployment/). À prévoir si des élèves se connectent depuis de tels réseaux.
 
-### 6.6 Modèle — `elearn-infra/prod/docker-compose.prod.yml`
+### 6.6 `elearn-infra/prod/docker-compose.prod.yml`
 
-```yaml
-name: elearn-prod
+Le fichier réel fait foi : `elearn-infra/prod/docker-compose.prod.yml`. Services : `postgres`, `keycloak`, `garage` (stockage S3, image figée `dxflrs/garage:v2.4.1`, volumes `garage_meta` et `garage_data`), `garage-init` (CORS pour `https://app.<DOMAIN>` + expiration de `uploads/` après 1 jour, via l'AWS CLI), `livekit`, `backend`, `caddy`. Le réglage de Garage est dans `elearn-infra/garage/garage.toml` (un seul nœud, région `us-east-1`).
 
-services:
-  postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: elearn
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: elearn
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ../postgres/init:/docker-entrypoint-initdb.d:ro   # crée la base keycloak
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U elearn -d elearn"]
-      interval: 5s
-      retries: 20
-
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.0
-    restart: unless-stopped
-    command: ["start", "--import-realm"]
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
-      KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
-      KC_DB_USERNAME: elearn
-      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
-      KC_HOSTNAME: https://auth.${DOMAIN}
-      KC_HTTP_ENABLED: "true"          # TLS terminé par Caddy
-      KC_PROXY_HEADERS: xforwarded
-      KC_HEALTH_ENABLED: "true"
-    volumes:
-      - ./realm:/opt/keycloak/data/import:ro    # realm de PRODUCTION (§8.1)
-    depends_on:
-      postgres: { condition: service_healthy }
-
-  minio:
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
-    restart: unless-stopped
-    command: ["server", "/data"]
-    environment:
-      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY}
-      MINIO_API_CORS_ALLOW_ORIGIN: https://app.${DOMAIN}
-    volumes:
-      - miniodata:/data
-
-  minio-init:
-    image: minio/mc:latest
-    depends_on: [minio]
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - >
-        sleep 5 &&
-        mc alias set local http://minio:9000 $${STORAGE_ACCESS_KEY} $${STORAGE_SECRET_KEY} &&
-        mc mb --ignore-existing local/elearn &&
-        mc anonymous set none local/elearn &&
-        (mc ilm rule rm --all --force local/elearn || true) &&
-        mc ilm rule add --expire-days 1 --prefix uploads/ local/elearn
-    environment:
-      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
-      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY}
-    restart: "no"
-
-  livekit:
-    image: livekit/livekit-server:v1.13.8
-    restart: unless-stopped
-    command: ["--config", "/etc/livekit.yaml"]
-    ports:
-      - "7881:7881"
-      - "7882:7882/udp"
-    volumes:
-      - ./livekit.yaml:/etc/livekit.yaml:ro
-
-  backend:
-    build: ../../elearn-backend
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      DB_URL: jdbc:postgresql://postgres:5432/elearn
-      DB_USER: elearn
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
-      KEYCLOAK_ISSUER: https://auth.${DOMAIN}/realms/elearn
-      KEYCLOAK_URL: http://keycloak:8080
-      FRONTEND_URL: https://app.${DOMAIN}
-      PUBLIC_API_URL: https://app.${DOMAIN}
-      LIVEKIT_URL: wss://live.${DOMAIN}
-      STORAGE_ENDPOINT: https://files.${DOMAIN}
-    depends_on:
-      postgres: { condition: service_healthy }
-      keycloak: { condition: service_started }
-
-  caddy:
-    build: ../../elearn-frontend          # image Caddy + frontend (§6.3)
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-
-volumes:
-  pgdata:
-  miniodata:
-  caddy_data:
-  caddy_config:
-```
-
-> Points à valider lors du bloc mise en production :
-> - `KEYCLOAK_ISSUER` (adresse publique) doit correspondre exactement au champ `iss` des jetons. Avec `KC_HOSTNAME` défini, Keycloak émet l'adresse publique : le backend doit donc pouvoir joindre `https://auth.exemple.tn` depuis le conteneur (résolution DNS publique, OK sur un VPS).
-> - `STORAGE_ENDPOINT` est l'adresse publique, car les URL signées sont ouvertes par le navigateur ; le backend passe donc lui aussi par Caddy pour parler à MinIO.
-> - Choisis une version figée de l'image MinIO (la ligne ci-dessus est un exemple de format) : vérifie la dernière sur https://hub.docker.com/r/minio/minio/tags.
+Points à connaître :
+- `KEYCLOAK_ISSUER` (adresse publique) doit correspondre exactement au champ `iss` des jetons ; le backend joint `https://auth.<DOMAIN>` par Caddy, à l'intérieur du réseau Docker (alias réseau).
+- `STORAGE_ENDPOINT` est l'adresse publique (`https://files.<DOMAIN>`), car les URL signées sont ouvertes par le navigateur ; le backend passe lui aussi par Caddy pour parler à Garage.
+- Le stockage historique (MinIO, plus maintenu ni publié) a été remplacé par Garage ; il n'y a pas de migration des anciens fichiers.
 
 ---
 
@@ -381,14 +196,15 @@ POSTGRES_PASSWORD=<§5>
 KC_BOOTSTRAP_ADMIN_PASSWORD=<§5>
 KEYCLOAK_BACKEND_SECRET=<§5, identique au secret du client elearn-backend dans le realm>
 
-# LiveKit (identiques à prod/livekit.yaml)
+# LiveKit
 LIVEKIT_API_KEY=<§5>
 LIVEKIT_API_SECRET=<§5>
 
-# MinIO
+# Stockage Garage (valeurs figées au premier démarrage)
 STORAGE_BUCKET=elearn
-STORAGE_ACCESS_KEY=elearn-prod
-STORAGE_SECRET_KEY=<§5>
+STORAGE_ACCESS_KEY=<§5, GK + 24 hex>
+STORAGE_SECRET_KEY=<§5, 64 hex>
+GARAGE_RPC_SECRET=<§5>
 
 # Push web
 VAPID_PUBLIC_KEY=<§5>
@@ -513,7 +329,7 @@ docker compose -f docker-compose.prod.yml --env-file .env up -d --build backend 
 
 ## 10. Sauvegardes (indispensable)
 
-Ce qu'il faut sauvegarder : la base **elearn**, la base **keycloak** (tous les comptes !), le bucket MinIO **elearn**, le fichier `.env` et le dossier `prod/realm/`.
+Ce qu'il faut sauvegarder : la base **elearn**, la base **keycloak** (tous les comptes !), le bucket Garage **elearn**, le fichier `.env` et le dossier `prod/realm/`.
 
 Modèle `elearn-infra/prod/backup.sh` :
 
@@ -525,12 +341,17 @@ D=$(date +%F-%H%M)
 mkdir -p ~/backups/$D
 docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U elearn -Fc elearn   > ~/backups/$D/elearn.dump
 docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U elearn -Fc keycloak > ~/backups/$D/keycloak.dump
-docker run --rm --network elearn-prod_default -v ~/backups/$D:/out --env-file .env minio/mc:latest \
-  sh -c 'mc alias set local http://minio:9000 "$STORAGE_ACCESS_KEY" "$STORAGE_SECRET_KEY" && mc mirror --quiet local/elearn /out/minio'
+set -a; . ./.env; set +a
+mkdir -p ~/backups/$D/files
+docker run --rm --network elearn-prod_default -v ~/backups/$D/files:/out \
+  -e AWS_ACCESS_KEY_ID="$STORAGE_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$STORAGE_SECRET_KEY" -e AWS_DEFAULT_REGION=us-east-1 \
+  amazon/aws-cli:2.27.50 --endpoint-url http://garage:3900 s3 sync s3://elearn /out
 # copie hors serveur (exemple : Storage Box via rsync/ssh)
 rsync -a ~/backups/$D/ u123456@u123456.your-storagebox.de:elearn/$D/
 find ~/backups -mindepth 1 -maxdepth 1 -mtime +7 -exec rm -rf {} +
 ```
+
+Les volumes `garage_meta` et `garage_data` peuvent aussi être sauvegardés **à froid** (arrêter `garage`, copier les deux volumes, relancer) : plus rapide à restaurer qu'un `s3 sync`, mais avec une courte coupure du stockage.
 
 Planification (cron de l'utilisateur `elearn`, chaque nuit à 2 h) :
 
@@ -547,7 +368,7 @@ Planification (cron de l'utilisateur `elearn`, chaque nuit à 2 h) :
 **Sécurité**
 - [ ] Aucun secret de développement en production (§5).
 - [ ] Mot de passe `admin` changé, MFA activé pour l'admin plateforme.
-- [ ] Seuls les ports 22, 80, 443, 7881/tcp, 7882/udp ouverts ; PostgreSQL, MinIO, Keycloak et le backend non joignables directement.
+- [ ] Seuls les ports 22, 80, 443, 7881/tcp, 7882/udp ouverts ; PostgreSQL, Garage, Keycloak et le backend non joignables directement.
 - [ ] `sslRequired: external` sur le realm.
 - [ ] Antivirus des fichiers envoyés (ClamAV, exigé par la spec) — **pas encore développé**.
 - [ ] Limites de débit sur la connexion et l'inscription (Keycloak brute force actif).
@@ -571,11 +392,10 @@ Planification (cron de l'utilisateur `elearn`, chaque nuit à 2 h) :
 
 Ces points sont prévus dans les blocs « mise en production » et « conformité » :
 
-1. Créer et tester pour de bon les fichiers des §6.2 à §6.6 et §10 (aujourd'hui des modèles).
-2. `environment.prod.ts` et adresse du cache hors ligne paramétrables.
-3. ClamAV sur les fichiers envoyés.
-4. Logs JSON + supervision (Prometheus/Grafana ou équivalent léger), alerte e-mail.
-5. Délai maximum sur l'envoi des notifications push (point laissé de côté au chantier notifications).
-6. CI/CD : construire les images à chaque version et déployer en une commande.
-7. Pages légales, export/suppression de compte, journal d'audit.
-8. Passe de tests automatiques et parcours manuels complets.
+1. Tester en conditions réelles le script de sauvegarde du §10 et sa restauration.
+2. ClamAV sur les fichiers envoyés.
+3. Logs JSON + supervision (Prometheus/Grafana ou équivalent léger), alerte e-mail.
+4. Délai maximum sur l'envoi des notifications push (point laissé de côté au chantier notifications).
+5. CI/CD : construire les images à chaque version et déployer en une commande.
+6. Pages légales, export/suppression de compte, journal d'audit.
+7. Passe de tests automatiques et parcours manuels complets.
