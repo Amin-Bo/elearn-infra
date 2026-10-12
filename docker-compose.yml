@@ -64,6 +64,7 @@ services:
     environment:
       # Valeurs de DÉVELOPPEMENT (mêmes valeurs par défaut que le backend, voir application.yml).
       GARAGE_RPC_SECRET: ff6aff0d9412ec28bb6774941774a74e6a7ba1ebcbb516580b768e3387788e25
+      GARAGE_ADMIN_TOKEN: bcda051e36665689a89369e901ab2f73a5dec8c85edf17d7d1b6d434ee1c9ce9
       GARAGE_DEFAULT_ACCESS_KEY: GK5cf62b20cb6dff32e5a3f3e6
       GARAGE_DEFAULT_SECRET_KEY: a8296e0ce424ce9a387dca89c4ac464a00ec77825598a0b9f89f9f667d9ca4d8
       GARAGE_DEFAULT_BUCKET: elearn
@@ -95,6 +96,23 @@ services:
       - ./garage/init-bucket.sh:/init-bucket.sh:ro
     entrypoint: ["/bin/sh", "/init-bucket.sh"]
     restart: "no"
+
+  # Interface d'administration de Garage (projet communautaire) : http://localhost:3909, admin / admin en dev.
+  garage-webui:
+    image: khairul169/garage-webui:1.1.0
+    depends_on:
+      garage:
+        condition: service_healthy
+    environment:
+      CONFIG_PATH: /aucun-fichier.toml   # pas de garage.toml : tout passe par les variables ci-dessous
+      API_BASE_URL: http://garage:3903
+      API_ADMIN_KEY: bcda051e36665689a89369e901ab2f73a5dec8c85edf17d7d1b6d434ee1c9ce9
+      S3_ENDPOINT_URL: http://garage:3900
+      S3_REGION: us-east-1
+      # utilisateur:hash bcrypt (htpasswd -nbBC 10) ; « $$ » = « $ » échappé pour Docker Compose
+      AUTH_USER_PASS: "admin:$$2y$$10$$z5EHEc.G3pxK.1Z0TVAOoeJOvozeNTcqIeDmY1QhezPD0aIjy.cli"
+    ports:
+      - "127.0.0.1:3909:3909"
 
 volumes:
   pgdata:

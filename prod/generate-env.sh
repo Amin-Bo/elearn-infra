@@ -8,7 +8,7 @@
 #   --mailpit        pas encore de fournisseur d'e-mails : e-mails capturés par Mailpit (voir docker-compose.mailpit.yml)
 #
 # Sans --mailpit, il reste à remplir à la main SMTP_USERNAME et SMTP_PASSWORD (compte Brevo ou autre).
-# Prérequis : openssl et docker (pour les clés VAPID).
+# Prérequis : openssl et docker (clés VAPID, hash du mot de passe de l'interface Garage).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -34,6 +34,10 @@ echo "Génération des clés VAPID (notifications push)…"
 vapid=$(docker run --rm node:22-alpine npx -y web-push@3.6.7 generate-vapid-keys --json)
 vapid_public=$(sed -E 's/.*"publicKey":"([^"]+)".*/\1/' <<<"$vapid")
 vapid_private=$(sed -E 's/.*"privateKey":"([^"]+)".*/\1/' <<<"$vapid")
+
+# Interface d'administration de Garage : mot de passe affiché une seule fois, seul son hash bcrypt est stocké.
+webui_password=$(hex 12)
+webui_auth=$(docker run --rm httpd:2.4.65-alpine htpasswd -nbBC 10 admin "$webui_password" | tr -d '\n')
 
 if [[ "$mailpit" == "--mailpit" ]]; then
   smtp_host=mailpit; smtp_port=1025
@@ -63,6 +67,9 @@ STORAGE_BUCKET=elearn
 STORAGE_ACCESS_KEY=GK$(hex 12)
 STORAGE_SECRET_KEY=$(hex 32)
 GARAGE_RPC_SECRET=$(hex 32)
+GARAGE_ADMIN_TOKEN=$(hex 32)
+# entre apostrophes : le hash contient des « $ »
+GARAGE_WEBUI_AUTH='$webui_auth'
 
 VAPID_PUBLIC_KEY=$vapid_public
 VAPID_PRIVATE_KEY=$vapid_private
@@ -78,6 +85,7 @@ EOF
 
 echo "prod/.env créé pour https://app.$domain"
 echo "Console Keycloak : https://auth.$domain/admin  (admin / mot de passe dans .env : KC_BOOTSTRAP_ADMIN_PASSWORD)"
+echo "Interface Garage (tunnel SSH, voir le guide) : utilisateur admin, mot de passe $webui_password  ← NOTE-LE, il n'est pas dans .env"
 if [[ "$mailpit" != "--mailpit" ]]; then
   echo "À compléter : SMTP_USERNAME et SMTP_PASSWORD (fournisseur d'e-mails), puis : python3 make-realm.py"
 else

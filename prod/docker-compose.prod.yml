@@ -7,7 +7,7 @@
 #   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
 #
 # Les dépôts elearn-backend et elearn-frontend doivent être à côté de elearn-infra (../../).
-# Seuls Caddy (80, 443) et LiveKit (7881/tcp, 7882/udp) publient des ports : PostgreSQL, Keycloak,
+# Seuls Caddy (80, 443) et LiveKit (7881/tcp, 7882/udp) publient des ports sur internet (garage-webui : 127.0.0.1 seulement) : PostgreSQL, Keycloak,
 # Garage et le backend ne sont joignables que par le réseau Docker interne.
 
 name: elearn-prod
@@ -68,6 +68,7 @@ services:
     command: ["/garage", "server", "--single-node", "--default-bucket"]
     environment:
       GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?GARAGE_RPC_SECRET manquant}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?GARAGE_ADMIN_TOKEN manquant}
       # Créés au premier démarrage, réutilisés ensuite. Format imposé par Garage : GK + 24 hex / 64 hex.
       GARAGE_DEFAULT_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?STORAGE_ACCESS_KEY manquant}
       GARAGE_DEFAULT_SECRET_KEY: ${STORAGE_SECRET_KEY:?STORAGE_SECRET_KEY manquant}
@@ -98,6 +99,24 @@ services:
       - ../garage/init-bucket.sh:/init-bucket.sh:ro
     entrypoint: ["/bin/sh", "/init-bucket.sh"]
     restart: "no"
+
+  # Interface d'administration de Garage (projet communautaire). Publiée sur 127.0.0.1 SEULEMENT : depuis ton PC,
+  # tunnel SSH « ssh -L 3909:localhost:3909 <utilisateur>@<serveur> » puis http://localhost:3909.
+  garage-webui:
+    <<: [*restart, *logging]
+    image: khairul169/garage-webui:1.1.0
+    depends_on:
+      garage:
+        condition: service_healthy
+    environment:
+      CONFIG_PATH: /aucun-fichier.toml   # pas de garage.toml : tout passe par les variables ci-dessous
+      API_BASE_URL: http://garage:3903
+      API_ADMIN_KEY: ${GARAGE_ADMIN_TOKEN}
+      S3_ENDPOINT_URL: http://garage:3900
+      S3_REGION: us-east-1
+      AUTH_USER_PASS: ${GARAGE_WEBUI_AUTH:?GARAGE_WEBUI_AUTH manquant}
+    ports:
+      - "127.0.0.1:3909:3909"
 
   livekit:
     <<: [*restart, *logging]
